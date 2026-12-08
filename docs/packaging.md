@@ -1,0 +1,24 @@
+# Packaging
+
+The four library modules apply the buildSrc library convention and Vanniktech Maven Publish. Coordinates are io.github.toxicity188.ordel:ordel-MODULE:1.0.0. Each library builds binary, sources and Javadoc archives. Core and Velocity classes target Java 21. Paper and Fabric classes target Java 25. The Paper test fixture has no publication.
+
+Generate metadata locally with generatePomFileForMavenPublication and generateMetadataFileForMavenPublication on each library. Platform host APIs are compile-time dependencies. Shared Cloud and Adventure classes retain their public names. The Fabric production archive embeds libraries for Loader. The Paper fixture builds a separate Shadow JAR and relies on Paper for Adventure and Netty.
+
+After generating the archives and metadata, run the following independent consumer checks from the repository root.
+
+```sh
+./gradlew -p verification/consumer stageArtifacts
+./gradlew -p verification/consumer run verifyFabric
+./gradlew -p verification/consumer -PpomOnly run verifyFabric
+```
+
+The fixture assembles a local repository from generated files, executes a command using the core artifact and resolves the Fabric artifact. These checks do not require a publication task.
+
+## Build and inspect one distribution
+
+```sh
+./gradlew :fabric:jar :fabric:generatePomFileForMavenPublication :fabric:generateMetadataFileForMavenPublication
+jar tf fabric/build/libs/ordel-fabric-1.0.0.jar
+```
+
+Look for one root fabric.mod.json and the embedded libraries under META-INF/jars. Compare the generated Maven descriptors under fabric/build/publications/maven with the dependencies needed by your consumer. Use the independent consumer tasks above to verify resolution.

@@ -1,0 +1,32 @@
+param([string]$Artifact = "$PSScriptRoot/build/libs/ordel-fabric-1.0.0.jar")
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression
+$ids = @{}
+$classes = @{}
+function Test-Mod([IO.Stream]$Stream, [string]$Name) {
+    $zip = [IO.Compression.ZipArchive]::new($Stream, [IO.Compression.ZipArchiveMode]::Read, $true)
+    try {
+        $reader = [IO.StreamReader]::new($zip.GetEntry('fabric.mod.json').Open())
+        try { $metadata = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+        if ($ids.ContainsKey($metadata.id)) { throw "Duplicate mod ID $($metadata.id) in $Name" }
+        $ids[$metadata.id] = $Name
+        foreach ($item in $zip.Entries) {
+            $path = $item.FullName
+            if (!$path.EndsWith('.class') -or $path.EndsWith('module-info.class')) { continue }
+            if ($classes.ContainsKey($path)) { throw "Duplicate $path in $Name and $($classes[$path])" }
+            $classes[$path] = $Name
+        }
+        foreach ($child in $metadata.jars) {
+            $memory = [IO.MemoryStream]::new()
+            try {
+                $source = $zip.GetEntry($child.file).Open()
+                try { $source.CopyTo($memory) } finally { $source.Dispose() }
+                $memory.Position = 0
+                Test-Mod $memory $child.file
+            } finally { $memory.Dispose() }
+        }
+    } finally { $zip.Dispose() }
+}
+$stream = [IO.File]::OpenRead((Resolve-Path -LiteralPath $Artifact))
+try { Test-Mod $stream 'ordel' } finally { $stream.Dispose() }
+Write-Output "Verified $($ids.Count) mod IDs and $($classes.Count) classes."

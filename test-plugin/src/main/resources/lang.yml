@@ -1,0 +1,42 @@
+config-version: 1
+dictionary:
+  header.info: '<gray>[<green>!</green>] </gray>'
+  header.warn: '<gray>[<yellow>!</yellow>] </gray>'
+  header.error: '<gray>[<red>!</red>] </gray>'
+help:
+  header: '<gold>[context:name]</gold>'
+  entry: '[context:syntax] [context:description]'
+  argument:
+    value: '[context:name]<newline>Type: [context:type]<newline>Aliases: [context:aliases]<newline>Default: [context:default]<newline>[context:description]'
+    lang:
+      ko:
+        value: '[context:name]<newline>타입: [context:type]<newline>별칭: [context:aliases]<newline>기본값: [context:default]<newline>[context:description]'
+  footer:
+    value: '[context:previous] Page [context:page] / [context:max_page] [context:next]'
+    lang:
+      ko:
+        value: '[context:previous] 페이지 [context:page] / [context:max_page] [context:next]'
+errors:
+  execution: {value: '<red>Command failed.</red>', lang: {ko: {value: '<red>명령 실행에 실패했습니다.</red>'}}}
+captions:
+  exception.invalid_sender: {value: 'This command requires [context:expected].', lang: {ko: {value: '이 명령에는 [context:expected] 송신자가 필요합니다.'}}}
+  exception.invalid_sender_list: {value: 'Allowed senders: [context:expected].', lang: {ko: {value: '허용된 송신자: [context:expected].'}}}
+  exception.no_permission: {value: 'Permission denied.', lang: {ko: {value: 권한이 없습니다.}}}
+  exception.invalid_syntax: {value: 'Invalid command syntax.', lang: {ko: {value: 명령 형식이 올바르지 않습니다.}}}
+  exception.invalid_argument: {value: 'Invalid argument. [context:cause]', lang: {ko: {value: '인수가 올바르지 않습니다. [context:cause]'}}}
+messages:
+  done: {value: Done., lang: {ko: {value: 완료했습니다.}}}
+  healed: {value: Health and food restored., lang: {ko: {value: 체력과 허기를 회복했습니다.}}}
+  given: {value: "Delivered [context:amount] items.", lang: {ko: {value: "아이템 [context:amount]개를 지급했습니다."}}}
+  invalid-item: {value: Select an inventory item., lang: {ko: {value: 지급할 수 있는 아이템을 선택하세요.}}}
+commands:
+  world: {value: World commands., lang: {ko: {value: 월드 명령입니다.}}}
+  time: {value: Set world time., lang: {ko: {value: 월드 시간을 변경합니다.}}}
+  give: {value: Give an item., lang: {ko: {value: 아이템을 지급합니다.}}}
+  reload: {value: Reload language definitions., lang: {ko: {value: 언어 파일을 다시 읽습니다.}}}
+  heal:
+    value: Restore health and food.
+    lang: {ko: {value: 체력과 허기를 회복합니다.}}
+arguments:
+  ticks: {value: World time from 0 to 23999., lang: {ko: {value: 0에서 23999 사이의 월드 시간입니다.}}}
+  amount: {value: Item count from 1 to 64., lang: {ko: {value: 1에서 64 사이의 아이템 수입니다.}}}
