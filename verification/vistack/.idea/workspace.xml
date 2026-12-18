@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="e8b5f442-9639-4f20-9973-bfa469b13dfa" name="변경" comment="feat: update to 26.4" />
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="ExternalProjectsData">
+    <projectState path="$PROJECT_DIR$">
+      <ProjectState />
+    </projectState>
+  </component>
+  <component name="ExternalProjectsManager">
+    <system id="GRADLE">
+      <state>
+        <task path="$PROJECT_DIR$">
+          <activation />
+        </task>
+        <projects_view>
+          <tree_state>
+            <expand>
+              <path>
+                <item name="" type="6a2764b6:ExternalProjectsStructure$RootNode" />
+                <item name="vistack" type="f1a62948:ProjectNode" />
+              </path>
+            </expand>
+            <select />
+          </tree_state>
+        </projects_view>
+      </state>
+    </system>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="ver/26.3" />
+      </map>
+    </option>
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/../.." />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;toxicity188&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/toxicity188/vistack.git&quot;,
+    &quot;accountId&quot;: &quot;ef65b8e4-a0a3-4e55-975e-2f15830eccbf&quot;
+  }
+}</component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.1278195540666316" />
+      <entry key="MS500" value="2.6191036728456876" />
+      <entry key="S2" value="5.74548940207504" />
+      <entry key="S5" value="8.553876677504284" />
+      <entry key="S10" value="10.571716935269215" />
+      <entry key="S30" value="15.34989698180209" />
+      <entry key="S60" value="23.381631266275303" />
+      <entry key="M2" value="36.188342044524795" />
+      <entry key="M5" value="56.153441098356964" />
+      <entry key="M10" value="72.9611425823654" />
+      <entry key="M15" value="82.6338281928215" />
+      <entry key="M30" value="96.83746828255485" />
+      <entry key="H1" value="106.83286035665252" />
+      <entry key="H2" value="112.93299521143064" />
+      <entry key="H4" value="116.33210098864144" />
+      <entry key="D1" value="119.36871352185963" />
+      <entry key="W1" value="119.9093089872926" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="1.1955636032526085E-199" />
+      <entry key="S10" value="3.45769229870532E-100" />
+      <entry key="S30" value="7.018787827260198E-34" />
+      <entry key="S60" value="2.6492994974634726E-17" />
+      <entry key="M2" value="5.147134637313721E-9" />
+      <entry key="M5" value="4.8375582938485473E-4" />
+      <entry key="M10" value="0.02199444996777264" />
+      <entry key="M15" value="0.07850103880512904" />
+      <entry key="M30" value="0.2801803683435536" />
+      <entry key="H1" value="0.5293206668396327" />
+      <entry key="H2" value="0.7275442713949668" />
+      <entry key="H4" value="0.852962057418128" />
+      <entry key="D1" value="0.9738415168326714" />
+      <entry key="W1" value="0.9962204886430409" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="1.089480091147623" />
+      <entry key="MS500" value="2.6020127352421514" />
+      <entry key="S2" value="5.736730553817962" />
+      <entry key="S5" value="8.548582229866614" />
+      <entry key="S10" value="10.568316085364913" />
+      <entry key="S30" value="15.347452650763193" />
+      <entry key="S60" value="23.37855834950179" />
+      <entry key="M2" value="36.18513333878975" />
+      <entry key="M5" value="56.15037467156049" />
+      <entry key="M10" value="72.97941991461724" />
+      <entry key="M15" value="82.70882528520482" />
+      <entry key="M30" value="97.1148648209344" />
+      <entry key="H1" value="107.36029764725666" />
+      <entry key="H2" value="113.65941879826485" />
+      <entry key="H4" value="117.18444796803254" />
+      <entry key="D1" value="120.34244388679673" />
+      <entry key="W1" value="120.90551337051348" />
+    </decayedShown>
+  </component>
+  <component name="ProjectCodeStyleSettingsMigration">
+    <option name="version" value="2" />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 0,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3NEr3apmpW4B4EVlnKMPIwscGc8" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "git-widget-placeholder": "master",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "C:/Users/angry/IdeaProjects/ordel/verification/vistack",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.jshint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.jshint": "",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "onboarding.tips.debug.path": "C:/Users/angry/IdeaProjects/ordel/verification/vistack/src/main/java/io/github/toxicity188/vistack/Main.java",
+    "project.structure.last.edited": "프로젝트",
+    "project.structure.proportion": "0.0",
+    "project.structure.side.proportion": "0.0"
+  }
+}]]></component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="C:\Users\angry\IdeaProjects\ordel\verification\vistack" />
+    </key>
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\angry\IdeaProjects\ordel\verification\vistack" />
+    </key>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-20b81b3600b3-intellij.indexing.shared.core-IU-263.8311.190" />
+        <option value="bundled-js-predefined-d6986cc7102b-9f26556bf277-JavaScript-IU-263.8311.190" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="디폴트 작업">
+      <changelist id="e8b5f442-9639-4f20-9973-bfa469b13dfa" name="변경" comment="" />
+      <created>1796822869517</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1796822869517</updated>
+      <workItem from="1796822870518" duration="3628000" />
+      <workItem from="1796883451578" duration="4262000" />
+      <workItem from="1796889645444" duration="5195000" />
+      <workItem from="1796897045088" duration="1355000" />
+      <workItem from="1796901022167" duration="14000" />
+    </task>
+    <task id="LOCAL-00001" summary="Initial Commit">
+      <option name="closed" value="true" />
+      <created>1796885963059</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1796885963059</updated>
+    </task>
+    <task id="LOCAL-00002" summary="Ready to publish">
+      <option name="closed" value="true" />
+      <created>1796886723234</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1796886723234</updated>
+    </task>
+    <task id="LOCAL-00003" summary="feat: update to 26.4">
+      <option name="closed" value="true" />
+      <created>1796897064675</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1796897064675</updated>
+    </task>
+    <option name="localTasksCounter" value="4" />
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="Initial Commit" />
+    <MESSAGE value="Ready to publish" />
+    <MESSAGE value="feat: update to 26.4" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: update to 26.4" />
+  </component>
+</project>
