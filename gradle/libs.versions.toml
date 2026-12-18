@@ -6,6 +6,8 @@ cloudMinecraft = "2.0.1"
 lexel = "1.0.0"
 
 [libraries]
+ant = "org.apache.ant:ant:1.10.18"
+licenser = "dev.yumi:yumi-gradle-licenser:4.0.0"
 mockito = "org.mockito:mockito-core:5.23.0"
 gaml = "io.github.toxicity188.gaml:gaml:1.0.0"
 mocha-runtime = "org.redlance.mochafloats:runtime:6.3.0"

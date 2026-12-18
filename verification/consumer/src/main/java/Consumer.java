@@ -1,3 +1,10 @@
+/*
+ * This source file is part of Ordel.
+ * Copyright (c) 2026 toxicity188
+ * Licensed under the MIT License.
+ * See LICENSE.md for the full license text.
+ */
+
 import io.github.toxicity188.ordel.*;
 import io.github.toxicity188.ordel.sender.SenderAdapter;
 import net.kyori.adventure.audience.Audience;

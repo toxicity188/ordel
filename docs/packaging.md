@@ -22,3 +22,28 @@ jar tf fabric/build/libs/ordel-fabric-1.0.0.jar
 ```
 
 Look for one root fabric.mod.json and the embedded libraries under META-INF/jars. Compare the generated Maven descriptors under fabric/build/publications/maven with the dependencies needed by your consumer. Use the independent consumer tasks above to verify resolution.
+
+## License
+
+Each library includes the [MIT license](../LICENSE.md) in `META-INF/LICENSE.md` in its binary, sources and Javadoc JARs.
+Run `./gradlew applyLicenses` to apply [the header](../LICENSE_HEADER) to Java sources, tests and verification fixtures.
+`./gradlew check` verifies the headers without changing files.
+
+## Release
+
+The [release workflow](../.github/workflows/release.yml) runs when a stable GitHub release is published.
+The tag must exactly match `project_version` in `gradle.properties`, for example `1.0.0` without a `v` prefix.
+After a successful build, the workflow signs and publishes `ordel-core`, `ordel-bukkit`, `ordel-velocity` and `ordel-fabric`.
+GitHub Packages runs even if Maven Central fails, so check both registries before retrying a release.
+
+Configure these GitHub Actions secrets before releasing.
+
+- `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` hold the Central Portal user token credentials.
+- `SIGNING_KEY` holds the ASCII-armored private PGP key. `SIGNING_PASSWORD` holds its passphrase.
+
+GitHub Actions supplies `GITHUB_ACTOR` and `GITHUB_TOKEN` for the repository at `https://maven.pkg.github.com/toxicity188/ordel`.
+Only `-Prelease=true` enables signing and remote repositories. Inspect the task graph without uploading anything with this command.
+
+```sh
+./gradlew --no-configuration-cache -Prelease=true --dry-run publishAndReleaseToMavenCentral publishAllPublicationsToGitHubPackagesRepository
+```

@@ -1,20 +1,14 @@
 plugins {
-    id("java")
+    base
+    id("dev.yumi.gradle.licenser")
 }
 
 group = "io.github.toxicity188.ordel"
-version = "1.0.0"
+version = providers.gradleProperty("project_version").get()
 
-repositories {
-    mavenCentral()
-}
-
-dependencies {
-    testImplementation(platform(libs.junit))
-    testImplementation("org.junit.jupiter:junit-jupiter")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-}
-
-tasks.test {
-    useJUnitPlatform()
+license {
+    rule(file("LICENSE_HEADER"))
+    registerTasks("verification", fileTree("verification") {
+        include("consumer/src/**/*.java", "fabric/src/**/*.java")
+    })
 }

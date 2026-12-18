@@ -1,3 +1,7 @@
 plugins { `kotlin-dsl` }
 repositories { gradlePluginPortal(); mavenCentral() }
-dependencies { implementation(libs.publish.plugin) }
+dependencies {
+    constraints { implementation(libs.ant) }
+    implementation(libs.publish.plugin)
+    implementation(libs.licenser)
+}

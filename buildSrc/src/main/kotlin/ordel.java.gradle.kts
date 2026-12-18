@@ -1,6 +1,13 @@
-plugins { `java-library` }
+plugins {
+    `java-library`
+    id("dev.yumi.gradle.licenser")
+}
 group = "io.github.toxicity188.ordel"
 version = providers.gradleProperty("project_version").get()
+license {
+    rule(rootProject.file("LICENSE_HEADER"))
+    include("**/*.java")
+}
 val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
 java.toolchain.languageVersion.set(JavaLanguageVersion.of(25))
 tasks.withType<JavaCompile>().configureEach {

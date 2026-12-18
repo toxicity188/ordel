@@ -1,3 +1,10 @@
+/*
+ * This source file is part of Ordel.
+ * Copyright (c) 2026 toxicity188
+ * Licensed under the MIT License.
+ * See LICENSE.md for the full license text.
+ */
+
 package io.github.toxicity188.ordel.bukkit;
 
 import org.bukkit.entity.Player;
