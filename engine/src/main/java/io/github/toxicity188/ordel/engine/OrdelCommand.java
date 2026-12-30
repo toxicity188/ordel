@@ -23,6 +23,12 @@ import java.util.function.Predicate;
 
 /**
  * A declaration becomes immutable on registration. Configure it on one thread.
+ * {@snippet :
+ * root.aliases("t").autoHelp();
+ * root.command("reload")
+ *     .permission("tools.reload")
+ *     .executes(context -> 1);
+ * }
  *
  * @param <S> platform source type
  * @since 2.0.0
@@ -89,13 +95,29 @@ public final class OrdelCommand<S> {
         if (frozen) throw new IllegalStateException("Already registered: " + path);
     }
 
-    /** {@return primary literal} */
-    public String name() { return name; }
+    /**
+     * {@return primary literal}
+     *
+     * @since 2.0.0
+     */
+    public String name() {
+        return name;
+    }
 
-    /** {@return canonical path} */
-    public String path() { return path; }
+    /**
+     * {@return canonical path}
+     *
+     * @since 2.0.0
+     */
+    public String path() {
+        return path;
+    }
 
-    /** {@return selected display path} */
+    /**
+     * {@return selected display path}
+     *
+     * @since 2.0.0
+     */
     public String displayPath() {
         return parent == null ? display : parent.displayPath() + " " + display;
     }
@@ -105,6 +127,7 @@ public final class OrdelCommand<S> {
      *
      * @param literal declared literal
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> displayAs(String literal) {
         checkMutable();
@@ -112,55 +135,105 @@ public final class OrdelCommand<S> {
         return this;
     }
 
-    /** {@return immutable names} */
-    public List<String> names() { return List.copyOf(names); }
+    /**
+     * {@return immutable names}
+     *
+     * @since 2.0.0
+     */
+    public List<String> names() {
+        return List.copyOf(names);
+    }
 
     /**
      * Children in declaration order, including generated routes.
      *
      * @return immutable list of child declarations
+     * @since 2.0.0
      */
-    public List<OrdelCommand<S>> children() { return List.copyOf(children); }
+    public List<OrdelCommand<S>> children() {
+        return List.copyOf(children);
+    }
 
-    /** {@return ordered immutable parameters} */
-    public List<Parameter<S>> parameters() { return List.copyOf(parameters); }
+    /**
+     * {@return ordered immutable parameters}
+     *
+     * @since 2.0.0
+     */
+    public List<Parameter<S>> parameters() {
+        return List.copyOf(parameters);
+    }
 
     /**
      * Flag literals and their additional access requirements in parse order.
      *
      * @return read-only switch rules
+     * @since 2.0.0
      */
-    public Map<String, OrdelPermission> flags() { return Collections.unmodifiableMap(flags); }
+    public Map<String, OrdelPermission> flags() {
+        return Collections.unmodifiableMap(flags);
+    }
 
-    /** {@return command translation key} */
-    public String description() { return description; }
+    /**
+     * {@return command translation key}
+     *
+     * @since 2.0.0
+     */
+    public String description() {
+        return description;
+    }
 
     /**
      * Translation key for a positional argument or flag.
      *
      * @param key argument name or switch literal
      * @return argument translation key
+     * @since 2.0.0
      */
     public String argumentDescription(String key) {
         return descriptions.getOrDefault(key, "commands." + path.replace(' ', '.') + ".arguments." + key);
     }
 
-    /** {@return whether a handler is present} */
-    public boolean isExecutable() { return action != null; }
+    /**
+     * {@return whether a handler is present}
+     *
+     * @since 2.0.0
+     */
+    public boolean isExecutable() {
+        return action != null;
+    }
 
-    /** {@return whether help is enabled} */
-    public boolean hasHelp() { return help; }
+    /**
+     * {@return whether help is enabled}
+     *
+     * @since 2.0.0
+     */
+    public boolean hasHelp() {
+        return help;
+    }
 
-    /** {@return whether the group accepts a help page directly after its literal} */
-    public boolean hasPagedHelp() { return paged; }
+    /**
+     * {@return whether the group accepts a help page directly after its literal}
+     *
+     * @since 2.0.0
+     */
+    public boolean hasPagedHelp() {
+        return paged;
+    }
 
-    /** {@return whether this is a generated route} */
-    public boolean isGenerated() { return generated; }
+    /**
+     * {@return whether this is a generated route}
+     *
+     * @since 2.0.0
+     */
+    public boolean isGenerated() {
+        return generated;
+    }
 
     /**
      * Suppresses this subtree in discovery without revoking execution.
      *
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> hidden() {
         checkMutable();
@@ -174,6 +247,7 @@ public final class OrdelCommand<S> {
      * @param source current sender
      * @param filter additional discovery rule
      * @return whether discovery rules allow this declaration
+     * @since 2.0.0
      */
     public boolean isDiscoverable(S source, BiPredicate<S, OrdelCommand<S>> filter) {
         return !hidden && filter.test(source, this) && (parent == null || parent.isDiscoverable(source, filter));
@@ -184,6 +258,7 @@ public final class OrdelCommand<S> {
      *
      * @param aliases alternate literals
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> aliases(String... aliases) {
         checkMutable();
@@ -196,6 +271,7 @@ public final class OrdelCommand<S> {
      *
      * @param key translation key
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> description(String key) {
         checkMutable();
@@ -209,6 +285,7 @@ public final class OrdelCommand<S> {
      * @param name argument name or switch literal
      * @param key translation key
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> argumentDescription(String name, String key) {
         checkMutable();
@@ -221,6 +298,7 @@ public final class OrdelCommand<S> {
      *
      * @param value named permission and descendant prefix
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> permission(String value) {
         permission(OrdelPermission.named(value));
@@ -233,6 +311,7 @@ public final class OrdelCommand<S> {
      *
      * @param value handler permission
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> permission(OrdelPermission value) {
         checkMutable();
@@ -245,7 +324,11 @@ public final class OrdelCommand<S> {
         return prefix != null ? prefix : parent == null ? name : parent.prefix() + "." + name;
     }
 
-    /** {@return effective permission} */
+    /**
+     * {@return effective permission}
+     *
+     * @since 2.0.0
+     */
     public OrdelPermission permission() {
         return permission != null ? permission : OrdelPermission.named(prefix());
     }
@@ -255,6 +338,7 @@ public final class OrdelCommand<S> {
      *
      * @param requirement additional sender restriction
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> requires(Predicate<S> requirement) {
         checkMutable();
@@ -267,6 +351,7 @@ public final class OrdelCommand<S> {
      *
      * @param type accepted source class
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> senderType(Class<? extends S> type) {
         return requires(type::isInstance);
@@ -281,6 +366,7 @@ public final class OrdelCommand<S> {
      *
      * @param source current sender
      * @return whether this handler is accessible
+     * @since 2.0.0
      */
     public boolean canExecute(S source) {
         return accepts(source) && permission().allows(key -> check.test(source, key));
@@ -292,6 +378,7 @@ public final class OrdelCommand<S> {
      * @param source current sender
      * @param literal declared literal
      * @return whether this switch is allowed
+     * @since 2.0.0
      */
     public boolean canUseFlag(S source, String literal) {
         var rule = flags.get(literal);
@@ -303,6 +390,7 @@ public final class OrdelCommand<S> {
      *
      * @param source current sender
      * @return whether any handler in the subtree is accessible
+     * @since 2.0.0
      */
     public boolean canReach(S source) {
         return isExecutable() && canExecute(source) || children.stream().anyMatch(child -> child.canReach(source));
@@ -313,6 +401,7 @@ public final class OrdelCommand<S> {
      *
      * @param name canonical literal
      * @return new child declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> command(String name) {
         checkMutable();
@@ -327,6 +416,7 @@ public final class OrdelCommand<S> {
      * @param name canonical literal
      * @param configure declaration callback
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> group(String name, Consumer<OrdelCommand<S>> configure) {
         configure.accept(command(name));
@@ -339,6 +429,7 @@ public final class OrdelCommand<S> {
      * @param name argument name
      * @param type native argument parser
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> required(String name, ArgumentType<?> type) {
         return parameter(validateName(name), type, false, "");
@@ -350,6 +441,7 @@ public final class OrdelCommand<S> {
      * @param name argument name
      * @param type native argument parser
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> optional(String name, ArgumentType<?> type) {
         return parameter(validateName(name), type, true, "");
@@ -360,6 +452,7 @@ public final class OrdelCommand<S> {
      *
      * @param argument typed argument key
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> argument(OrdelArgument<?> argument) {
         return parameter(argument.name(), argument.type(), argument.optional(), argument.defaultLabel());
@@ -376,6 +469,7 @@ public final class OrdelCommand<S> {
      *
      * @param suggestions completion provider
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> suggests(SuggestionProvider<S> suggestions) {
         checkMutable();
@@ -390,6 +484,7 @@ public final class OrdelCommand<S> {
      *
      * @param name switch name without leading dashes
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> flag(String name) {
         return flag(name, OrdelPermission.ANYONE);
@@ -401,6 +496,7 @@ public final class OrdelCommand<S> {
      * @param name switch name without leading dashes
      * @param permission additional permission
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> flag(String name, OrdelPermission permission) {
         checkMutable();
@@ -416,6 +512,7 @@ public final class OrdelCommand<S> {
      * @param context current Brigadier invocation
      * @param name switch name without leading dashes
      * @return whether the invocation includes this switch
+     * @since 2.0.0
      */
     public static boolean hasFlag(CommandContext<?> context, String name) {
         return context.getNodes().stream().anyMatch(n -> n.getNode().getName().equals("--" + name));
@@ -426,6 +523,7 @@ public final class OrdelCommand<S> {
      *
      * @param command execution callback
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> executes(Command<S> command) {
         checkMutable();
@@ -441,6 +539,7 @@ public final class OrdelCommand<S> {
      * @param type accepted source class
      * @param handler typed execution callback
      * @return this declaration
+     * @since 2.0.0
      */
     public <P extends S> OrdelCommand<S> executes(Class<P> type, MappedHandler<S, P> handler) {
         return senderType(type).executes(context -> {
@@ -451,16 +550,20 @@ public final class OrdelCommand<S> {
 
     /**
      * Handler that may reject native arguments during resolution.
+     *
      * @param <S> native source type
      * @param <T> mapped sender type
+     * @since 2.0.0
      */
     @FunctionalInterface
     public interface MappedHandler<S, T> {
         /**
          * Executes an authorized invocation.
+         *
          * @param sender mapped sender
          * @param context native invocation
          * @throws CommandSyntaxException when an argument cannot be resolved
+         * @since 2.0.0
          */
         void accept(T sender, CommandContext<S> context) throws CommandSyntaxException;
     }
@@ -473,6 +576,7 @@ public final class OrdelCommand<S> {
      * @param mapper source conversion
      * @param handler command action
      * @return this declaration
+     * @since 2.0.0
      */
     public <T> OrdelCommand<S> executesMapped(Function<S, T> mapper, MappedHandler<S, T> handler) {
         return executes(context -> {
@@ -487,6 +591,7 @@ public final class OrdelCommand<S> {
      *
      * @param aliases extra literals for help
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> pagedHelp(String... aliases) {
         bareHelp();
@@ -499,6 +604,7 @@ public final class OrdelCommand<S> {
      * Enables the host's help and search routes.
      *
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> autoHelp() {
         checkMutable();
@@ -510,6 +616,7 @@ public final class OrdelCommand<S> {
      * Also runs help with no arguments. A separate handler then conflicts.
      *
      * @return this declaration
+     * @since 2.0.0
      */
     public OrdelCommand<S> bareHelp() {
         autoHelp();

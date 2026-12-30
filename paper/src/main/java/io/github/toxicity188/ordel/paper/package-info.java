@@ -5,6 +5,10 @@
  * See LICENSE.md for the full license text.
  */
 
-/** Native Paper commands and server-provided Adventure audiences. */
+/**
+ * Native Paper commands and server-provided Adventure audiences.
+ *
+ * @since 2.0.0
+ */
 @org.jetbrains.annotations.NotNullByDefault
 package io.github.toxicity188.ordel.paper;

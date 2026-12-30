@@ -7,14 +7,37 @@
 
 package io.github.toxicity188.ordel.help;
 
-/** Token styles configurable through the Ordel builder. */
+/**
+ * Token styles configurable through the Ordel builder.
+ * {@snippet :
+ * builder.usageStyle(OrdelUsageToken.REQUIRED, Style.style(NamedTextColor.YELLOW));
+ * }
+ *
+ * @since 2.0.0
+ */
 public enum OrdelUsageToken {
-    /** Command path. */
+    /**
+     * Command path.
+     *
+     * @since 2.0.0
+     */
     LITERAL,
-    /** Mandatory positional argument. */
+    /**
+     * Mandatory positional argument.
+     *
+     * @since 2.0.0
+     */
     REQUIRED,
-    /** Omissible positional argument. */
+    /**
+     * Omissible positional argument.
+     *
+     * @since 2.0.0
+     */
     OPTIONAL,
-    /** Optional switch. */
+    /**
+     * Optional switch.
+     *
+     * @since 2.0.0
+     */
     FLAG
 }

@@ -6,6 +6,8 @@ _Last updated: 2026-12-30_
 Ordel compiles command declarations into Mojang Brigadier nodes. The engine handles permissions, arguments, registration, dispatch and suggestions. Core supplies localized help, usage and message delivery through Adventure, gaml and Lexel.
 
 ## Recent issues
+- [DONE] #0023 IntelliJ IDEA reports 빈 줄은 무시됩니다 before Javadoc snippets. [core/src/main/java/io/github/toxicity188/ordel/Ordel.java:27] (fixed)
+- [DONE] #0022 Ordel.handleFailure can discard localized syntax components and show English Usage. [core/src/main/java/io/github/toxicity188/ordel/Ordel.java] (fixed)
 - [DONE] #0021 IntelliJ inspections report a redundant type argument in NativeArguments and an unresolved reflective removeCommand lookup in BukkitBrigadierBridge. Check all project sources and resolve diagnostics without breaking host compatibility. (fixed)
 - [DONE] #0020 NativeArguments assumes 1.21.x uses Spigot names. Paper can expose Mojang mappings on the same game version. Resolve actual native symbols during binding instead. [bukkit/src/main/java/io/github/toxicity188/ordel/argument/NativeArguments.java:29] (fixed)
 - [DONE] #0019 Fabric standalone consumer compilation cannot access PacketContextProvider through player.getUUID() when only the permissions module is installed. (fixed)
@@ -14,9 +16,7 @@ Ordel compiles command declarations into Mojang Brigadier nodes. The engine hand
 - [DONE] #0016 Spigot 1.21.4 and 26.4.1 /execute run cannot find wrapper-only plugin commands. Direct Vec3 and registry parsing succeed. (fixed)
 - [DONE] #0015 Trace native argument binding, lost execution context, suggestion serialization and _invalid interference across Spigot, Paper and Fabric. (fixed)
 - [DONE] #0014 OrdelBukkitTest fails JUnit discovery with missing Brigadier ArgumentType and CommandContext. The Bukkit build references libs.spigot instead of the shared Paper classpath. (fixed)
-- [DONE] #0013 Move Fabric Permissions API support into Ordel and keep host APIs off adapter consumer classpaths. (fixed)
-- [DONE] #0012 Native Paper 1.21.4 Adventure 4.20 reports NoSuchMethodError TextComponent.Builder.build() returning Component while rendering usage compiled with Adventure 5. (fixed)
-- ...and 11 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
+- ...and 13 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
 
 ## Decisions
 - Replace the application command manager with a platform-neutral Brigadier engine. Reuse native platform dispatchers and host Brigadier. Keep Lexel 1.1.0 on Adventure 5.2.0 and isolate Bukkit plugin Adventure from host versions.
@@ -44,24 +44,24 @@ Ordel compiles command declarations into Mojang Brigadier nodes. The engine hand
 ## Key files
 - `docs/verification.md`
 - `buildSrc/src/main/kotlin/ordel.library.gradle.kts`
+- `bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/BukkitBrigadierBridge.java`
 - `AGENTS.md`
 - `README.md`
 - `bukkit/AGENTS.md`
+- `bukkit/src/test/java/io/github/toxicity188/ordel/argument/OrdelBukkitArgumentsTest.java`
+- `bukkit/src/main/java/io/github/toxicity188/ordel/argument/NativeArguments.java`
 - `test-plugin/build.gradle.kts`
 - `bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/NativeCommands.java`
-- `bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/BukkitBrigadierBridge.java`
 - `verify-bukkit-log.ps1`
-- `bukkit/src/test/java/io/github/toxicity188/ordel/argument/OrdelBukkitArgumentsTest.java`
+- `paper/build.gradle.kts`
 - `core/src/main/java/io/github/toxicity188/ordel/help/OrdelHelpRenderer.java`
 - `bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/OrdelBukkit.java`
 - `bukkit/src/shared/java/io/github/toxicity188/ordel/argument/OrdelBukkitArguments.java`
 - `bukkit/src/test/java/io/github/toxicity188/ordel/bukkit/OrdelBukkitTest.java`
-- `bukkit/src/main/java/io/github/toxicity188/ordel/argument/NativeArguments.java`
+- `docs/platforms.md`
+- `bukkit/src/main/java/io/github/toxicity188/ordel/argument/MinecraftVersion.java`
+- `core/src/main/java/io/github/toxicity188/ordel/Ordel.java`
 - `lang.yml`
-- `core/src/main/java/io/github/toxicity188/ordel/message/CommandMessages.java`
-- `.github/workflows/release.yml`
-- `core/src/main/java/io/github/toxicity188/ordel/CloudErrors.java`
-- `plugin.yml`
 
 ## Open questions
 - None logged yet.

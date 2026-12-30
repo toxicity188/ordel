@@ -19,7 +19,11 @@ import org.jetbrains.annotations.NotNullByDefault;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-/** Binds deferred parsers and their resolvers to one host dispatcher. */
+/**
+ * Binds deferred parsers and their resolvers to one host dispatcher.
+ *
+ * @since 2.0.0
+ */
 @ApiStatus.Internal
 @NotNullByDefault
 public final class BukkitArgumentBindings {
@@ -39,7 +43,11 @@ public final class BukkitArgumentBindings {
 
     private final Map<Factory<?>, Binding<?>> bindings = new IdentityHashMap<>();
 
-    /** Creates an empty set of bindings. */
+    /**
+     * Creates an empty set of bindings.
+     *
+     * @since 2.0.0
+     */
     public BukkitArgumentBindings() {}
 
     static <T> OrdelArgument<T> argument(String name, Factory<T> factory) {
@@ -53,9 +61,11 @@ public final class BukkitArgumentBindings {
 
     /**
      * Creates each parser once per dispatcher.
+     *
      * @param name argument name for diagnostics
      * @param type declared parser
      * @return the native parser for this registration
+     * @since 2.0.0
      */
     public ArgumentType<?> bind(String name, ArgumentType<?> type) {
         if (!(type instanceof NativeArgument<?>(var factory))) return type;
@@ -70,9 +80,11 @@ public final class BukkitArgumentBindings {
 
     /**
      * Preserves the native source for resolution.
+     *
      * @param context original host invocation
      * @param sender Bukkit sender for the handler
      * @return a sender view retaining the parsed arguments and the native source
+     * @since 2.0.0
      */
     @SuppressWarnings("unchecked")
     public CommandContext<CommandSender> context(CommandContext<?> context, CommandSender sender) {

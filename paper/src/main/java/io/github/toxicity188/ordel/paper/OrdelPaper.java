@@ -34,7 +34,16 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Paper command lifecycle binding. Register during plugin enable and close on the server thread. */
+/**
+ * Paper command lifecycle binding. Register during plugin enable and close on the server thread.
+ * {@snippet :
+ * var ordel = OrdelPaper.builder().build();
+ * ordel.register("ping", root -> root.executes(context -> 1));
+ * var registration = OrdelPaper.register(plugin, ordel);
+ * }
+ *
+ * @since 2.0.0
+ */
 public final class OrdelPaper implements OrdelRegistration, Listener {
     private final Plugin plugin;
     private final Ordel<CommandSender> ordel;
@@ -47,7 +56,11 @@ public final class OrdelPaper implements OrdelRegistration, Listener {
         this.ordel = ordel;
     }
 
-    /** {@return a builder using Paper's native audiences and live player locales} */
+    /**
+     * {@return a builder using Paper's native audiences and live player locales}
+     *
+     * @since 2.0.0
+     */
     public static OrdelBuilder<CommandSender> builder() {
         return Ordel.builder(new OrdelSenderAdapter<>() {
             @Override
@@ -79,6 +92,7 @@ public final class OrdelPaper implements OrdelRegistration, Listener {
      * @param plugin owning plugin
      * @param ordel configured commands
      * @return binding to close before the plugin is disabled
+     * @since 2.0.0
      */
     public static OrdelPaper register(Plugin plugin, Ordel<CommandSender> ordel) {
         checkThread();
@@ -141,6 +155,7 @@ public final class OrdelPaper implements OrdelRegistration, Listener {
      * Filters the outgoing command tree on Paper's synchronous pass, after permission checks.
      *
      * @param event player-specific command tree
+     * @since 2.0.0
      */
     @SuppressWarnings("UnstableApiUsage") // Paper exposes the outgoing Brigadier tree through this event.
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -157,7 +172,9 @@ public final class OrdelPaper implements OrdelRegistration, Listener {
 
     /**
      * Handles denied console paths before Paper reports a parse error.
+     *
      * @param event console command
+     * @since 2.0.0
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onConsoleCommand(ServerCommandEvent event) {
@@ -166,14 +183,20 @@ public final class OrdelPaper implements OrdelRegistration, Listener {
 
     /**
      * Handles denied player paths before Paper reports a parse error.
+     *
      * @param event player command
+     * @since 2.0.0
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlayerCommand(PlayerCommandPreprocessEvent event) {
         if (ordel.engine().rejectInvalid(event.getPlayer(), event.getMessage())) event.setCancelled(true);
     }
 
-    /** Detaches the callbacks and removes only commands still owned by this binding. */
+    /**
+     * Detaches the callbacks and removes only commands still owned by this binding.
+     *
+     * @since 2.0.0
+     */
     @Override
     public void close() {
         checkThread();

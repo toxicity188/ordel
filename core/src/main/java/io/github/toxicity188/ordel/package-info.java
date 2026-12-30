@@ -7,6 +7,7 @@
 
 /**
  * Brigadier registration and localized interactive help. Parameters and results are non-null unless annotated.
+ *
  * @since 1.0.0
  */
 @org.jetbrains.annotations.NotNullByDefault

@@ -188,6 +188,26 @@ class OrdelTest {
     }
 
     @Test
+    void localizedFailuresKeepInteractiveComponents(@TempDir Path directory) throws Exception {
+        var file = directory.resolve("lang.yml");
+        var ordel = Ordel.builder(adapter).language(file).build();
+        Files.writeString(file, Files.readString(file)
+            .replace("[context:syntax]", "<yellow>[context:syntax]</yellow>")
+            .replace("[context:help]", "<yellow>[context:help]</yellow>"));
+        ordel.reloadLanguage();
+        ordel.register("test", root -> root.autoHelp().command("play")
+            .required("id", StringArgumentType.word()).executes(context -> fail()));
+
+        ordel.engine().execute("ko", "test play");
+        assertEquals("[!] 사용법: /test play <id>", flatten(output.getFirst()));
+        assertTrue(hasHover(output.getFirst()));
+        assertTrue(click(output.getFirst(), "/test play "));
+        ordel.engine().execute("ko", "test unknown");
+        assertEquals("[!] 잘못된 명령입니다. /test help", flatten(output.getLast()));
+        assertTrue(click(output.getLast(), "/test help"));
+    }
+
+    @Test
     void invalidTranslationCannotRemoveUsageOrTriggerRepeatedDelivery(@TempDir Path directory) throws Exception {
         var file = directory.resolve("lang.yml");
         var logs = new ArrayList<Throwable>();

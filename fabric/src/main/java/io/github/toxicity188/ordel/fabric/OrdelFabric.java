@@ -43,7 +43,16 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
-/** Fabric server integration for Minecraft 26.4.x. By default named permissions require gamemaster access. */
+/**
+ * Fabric server integration for Minecraft 26.4.x. By default named permissions require gamemaster access.
+ * {@snippet :
+ * var ordel = OrdelFabric.builder().build();
+ * ordel.register("ping", root -> root.executes(context -> 1));
+ * var registration = OrdelFabric.register(ordel);
+ * }
+ *
+ * @since 2.0.0
+ */
 public final class OrdelFabric {
     private OrdelFabric() {}
 
@@ -51,6 +60,7 @@ public final class OrdelFabric {
      * Uses native server audiences and the current client language.
      *
      * @return configured Fabric builder
+     * @since 2.0.0
      */
     public static OrdelBuilder<CommandSourceStack> builder() {
         return builder((source, _) -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER));
@@ -62,6 +72,7 @@ public final class OrdelFabric {
      * Pair this builder with {@link #registerWithPermissions(Ordel)}.
      *
      * @return configured Fabric builder
+     * @since 2.0.0
      */
     public static OrdelBuilder<CommandSourceStack> builderWithPermissions() {
         boolean installed = FabricLoader.getInstance().isModLoaded("fabric-permissions-api-v0");
@@ -75,8 +86,10 @@ public final class OrdelFabric {
 
     /**
      * Uses a host permission service for named checks during execution, completion and help.
+     *
      * @param permissions live permission lookup
      * @return configured builder
+     * @since 2.0.0
      */
     public static OrdelBuilder<CommandSourceStack> builder(BiPredicate<CommandSourceStack, String> permissions) {
         return Ordel.builder(new OrdelSenderAdapter<>() {
@@ -110,6 +123,7 @@ public final class OrdelFabric {
      * @param ordel configured command engine
      * @return subscription to close before the next dispatcher rebuild
      * @throws IllegalArgumentException if a name conflicts with an existing registration
+     * @since 2.0.0
      */
     public static OrdelRegistration register(Ordel<CommandSourceStack> ordel) {
         return register(ordel, false);
@@ -122,6 +136,7 @@ public final class OrdelFabric {
      *
      * @param ordel configured command engine
      * @return subscription for future dispatcher rebuilds
+     * @since 2.0.0
      */
     public static OrdelRegistration registerWithPermissions(Ordel<CommandSourceStack> ordel) {
         return register(ordel, true);
@@ -141,6 +156,7 @@ public final class OrdelFabric {
      *
      * @param dispatcher fresh dispatcher from the registration callback
      * @param ordel configured command engine
+     * @since 2.0.0
      */
     public static void install(CommandDispatcher<CommandSourceStack> dispatcher, Ordel<CommandSourceStack> ordel) {
         install(dispatcher, ordel, false);

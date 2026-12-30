@@ -29,6 +29,10 @@ import java.util.function.Predicate;
 
 /**
  * Owns Brigadier nodes. Mutate registrations on the host lifecycle thread, before concurrent dispatch.
+ * {@snippet :
+ * engine.register("ping", root -> root.executes(context -> 1));
+ * int result = engine.execute(source, "ping");
+ * }
  *
  * @param <S> platform source type
  * @since 2.0.0
@@ -61,6 +65,7 @@ public final class OrdelEngine<S> {
      * @param filter additional discovery rule
      * @param help automatic help installer
      * @param errors failure delivery callback
+     * @since 2.0.0
      */
     public OrdelEngine(BiPredicate<S, String> permissions, BiPredicate<S, OrdelCommand<S>> filter,
                   Consumer<OrdelCommand<S>> help, Consumer<Failure<S>> errors) {
@@ -77,6 +82,7 @@ public final class OrdelEngine<S> {
      * @param configure declaration callback
      * @return frozen root declaration
      * @throws IllegalArgumentException if a name conflicts with an existing registration
+     * @since 2.0.0
      */
     public OrdelCommand<S> register(String name, Consumer<OrdelCommand<S>> configure) {
         var root = new OrdelCommand<>(null, name, permissions);
@@ -99,6 +105,7 @@ public final class OrdelEngine<S> {
      *
      * @param name canonical literal
      * @return whether the root existed
+     * @since 2.0.0
      */
     public boolean unregister(String name) {
         var root = roots.get(name);
@@ -114,6 +121,7 @@ public final class OrdelEngine<S> {
      * Returns the owned nodes for host installation. Never merge a conflicting host literal.
      *
      * @return immutable list of native roots
+     * @since 2.0.0
      */
     public List<LiteralCommandNode<S>> rootNodes() {
         return roots.keySet().stream().map(key -> (LiteralCommandNode<S>) dispatcher.getRoot().getChild(key)).toList();
@@ -124,6 +132,7 @@ public final class OrdelEngine<S> {
      *
      * @param path canonical or alias path
      * @return declaration or null for an unknown path
+     * @since 2.0.0
      */
     public @Nullable OrdelCommand<S> commandOrNull(String path) {
         if (path.isEmpty() || path.endsWith(" ")) return null;
@@ -143,6 +152,7 @@ public final class OrdelEngine<S> {
      * @param source current sender
      * @param route command declaration
      * @return whether this route is visible
+     * @since 2.0.0
      */
     public boolean isVisible(S source, OrdelCommand<S> route) {
         return route.isDiscoverable(source, filter) && (route.isExecutable() && route.canExecute(source)
@@ -156,6 +166,7 @@ public final class OrdelEngine<S> {
      * @param source current sender
      * @param input command line with optional leading slash
      * @return true if the host must cancel this rejected input
+     * @since 2.0.0
      */
     public boolean rejectDenied(S source, String input) {
         return reject(source, input, false);
@@ -164,9 +175,11 @@ public final class OrdelEngine<S> {
     /**
      * Checks direct input on hosts without a command syntax error callback. Only standard
      * Brigadier values can be validated before the host supplies its execution source.
+     *
      * @param source sender
      * @param input command line
      * @return whether an error was sent and the host must cancel dispatch
+     * @since 2.0.0
      */
     public boolean rejectInvalid(S source, String input) {
         return reject(source, input, true);
@@ -210,6 +223,7 @@ public final class OrdelEngine<S> {
      * @param source current sender
      * @param input command line with optional leading slash
      * @return handler result or zero on failure
+     * @since 2.0.0
      */
     public int execute(S source, String input) {
         var parsed = dispatcher.parse(stripSlash(input), source);
@@ -235,6 +249,7 @@ public final class OrdelEngine<S> {
      * @param source current sender
      * @param input command line with optional leading slash
      * @return completion future
+     * @since 2.0.0
      */
     public CompletableFuture<Suggestions> suggest(S source, String input) {
         return dispatcher.getCompletionSuggestions(dispatcher.parse(stripSlash(input), source));

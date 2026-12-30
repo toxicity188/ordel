@@ -44,7 +44,7 @@ public final class OrdelMessages<S> {
      *
      * @param sender live sender for this operation
      * @param locale captured locale, or null for default sources
-     * @param <S>    sender type
+     * @param <S> sender type
      * @since 1.0.0
      */
     public record Recipient<S>(S sender, @Nullable Locale locale) {
@@ -58,10 +58,11 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * var messages = new OrdelMessages<>(adapter, path, defaults, headers, lexel -> {});
      * }
-     * @param adapter   platform audience and locale mapping
-     * @param path      language file location
-     * @param defaults  UTF-8 default language document, copied on entry
-     * @param headers   dictionary keys indexed by message type, copied on entry
+     *
+     * @param adapter platform audience and locale mapping
+     * @param path language file location
+     * @param defaults UTF-8 default language document, copied on entry
+     * @param headers dictionary keys indexed by message type, copied on entry
      * @param customize callback applied to each candidate engine
      * @throws IOException if reading or saving language data fails
      * @since 1.0.0
@@ -81,6 +82,7 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * messages.reload();
      * }
+     *
      * @throws IOException if reading or saving language data fails
      * @since 1.0.0
      */
@@ -147,9 +149,10 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * var result = messages.render(OrdelMessageType.INFO, "messages.ready", sender, context);
      * }
-     * @param type    message presentation type
-     * @param key     message or dictionary key
-     * @param sender  current command sender
+     *
+     * @param type message presentation type
+     * @param key message or dictionary key
+     * @param sender current command sender
      * @param context literal and component template variables
      * @return rendered Adventure component
      * @throws IllegalArgumentException if the message key is absent
@@ -164,6 +167,7 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * var session = messages.session(sender);
      * }
+     *
      * @param sender current command sender
      * @return render session with a captured locale and snapshot
      * @since 1.0.0
@@ -177,8 +181,9 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * var result = messages.find("messages.ready", sender, context);
      * }
-     * @param key     message or dictionary key
-     * @param sender  current command sender
+     *
+     * @param key message or dictionary key
+     * @param sender current command sender
      * @param context literal and component template variables
      * @return rendered component when the key exists
      * @since 1.0.0
@@ -190,6 +195,7 @@ public final class OrdelMessages<S> {
 
     /**
      * Immutable view for one recipient.
+     *
      * @since 1.0.0
      */
     public final class Session {
@@ -206,6 +212,7 @@ public final class OrdelMessages<S> {
          * {@snippet :
          * boolean available = session.contains("messages.ready");
          * }
+         *
          * @param key message or dictionary key
          * @return whether the key exists
          * @since 1.0.0
@@ -219,8 +226,9 @@ public final class OrdelMessages<S> {
          * {@snippet :
          * var result = session.render(OrdelMessageType.INFO, "messages.ready", context);
          * }
-         * @param type    message presentation type
-         * @param key     message or dictionary key
+         *
+         * @param type message presentation type
+         * @param key message or dictionary key
          * @param context literal and component template variables
          * @return rendered Adventure component
          * @throws IllegalArgumentException if the message key is absent
@@ -237,8 +245,9 @@ public final class OrdelMessages<S> {
          * {@snippet :
          * var styled = session.decorate(OrdelMessageType.INFO, Component.text("Ready"), context);
          * }
-         * @param type    message presentation type
-         * @param body    body component whose styles and events are preserved
+         *
+         * @param type message presentation type
+         * @param body body component whose styles and events are preserved
          * @param context literal and component template variables
          * @return rendered Adventure component
          * @since 1.0.0
@@ -253,7 +262,8 @@ public final class OrdelMessages<S> {
          * {@snippet :
          * var result = session.render("messages.ready", context);
          * }
-         * @param key     message or dictionary key
+         *
+         * @param key message or dictionary key
          * @param context literal and component template variables
          * @return rendered Adventure component
          * @throws IllegalArgumentException if the message key is absent
@@ -268,6 +278,7 @@ public final class OrdelMessages<S> {
          * {@snippet :
          * var result = session.render("messages.ready");
          * }
+         *
          * @param key message or dictionary key
          * @return rendered Adventure component
          * @throws IllegalArgumentException if the message key is absent
@@ -283,9 +294,10 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * messages.send(OrdelMessageType.INFO, "messages.ready", sender, context);
      * }
-     * @param type    message presentation type
-     * @param key     message or dictionary key
-     * @param sender  current command sender
+     *
+     * @param type message presentation type
+     * @param key message or dictionary key
+     * @param sender current command sender
      * @param context literal and component template variables
      * @throws IllegalArgumentException if the message key is absent
      * @since 1.0.0
@@ -299,8 +311,9 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * var result = messages.render(OrdelMessageType.INFO, "messages.ready", sender);
      * }
-     * @param type   message presentation type
-     * @param key    message or dictionary key
+     *
+     * @param type message presentation type
+     * @param key message or dictionary key
      * @param sender current command sender
      * @return rendered Adventure component
      * @throws IllegalArgumentException if the message key is absent
@@ -315,8 +328,9 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * var result = messages.render("messages.ready", sender, context);
      * }
-     * @param key     message or dictionary key
-     * @param sender  current command sender
+     *
+     * @param key message or dictionary key
+     * @param sender current command sender
      * @param context literal and component template variables
      * @return rendered Adventure component
      * @throws IllegalArgumentException if the message key is absent
@@ -331,7 +345,8 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * var result = messages.render("messages.ready", sender);
      * }
-     * @param key    message or dictionary key
+     *
+     * @param key message or dictionary key
      * @param sender current command sender
      * @return rendered Adventure component
      * @throws IllegalArgumentException if the message key is absent
@@ -346,8 +361,9 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * messages.send(OrdelMessageType.INFO, "messages.ready", sender);
      * }
-     * @param type   message presentation type
-     * @param key    message or dictionary key
+     *
+     * @param type message presentation type
+     * @param key message or dictionary key
      * @param sender current command sender
      * @throws IllegalArgumentException if the message key is absent
      * @since 1.0.0
@@ -361,8 +377,9 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * messages.send("messages.ready", sender, context);
      * }
-     * @param key     message or dictionary key
-     * @param sender  current command sender
+     *
+     * @param key message or dictionary key
+     * @param sender current command sender
      * @param context literal and component template variables
      * @throws IllegalArgumentException if the message key is absent
      * @since 1.0.0
@@ -376,7 +393,8 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * messages.send("messages.ready", sender);
      * }
-     * @param key    message or dictionary key
+     *
+     * @param key message or dictionary key
      * @param sender current command sender
      * @throws IllegalArgumentException if the message key is absent
      * @since 1.0.0
@@ -390,8 +408,9 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * messages.info(sender, "messages.ready", context);
      * }
-     * @param sender  current command sender
-     * @param key     message or dictionary key
+     *
+     * @param sender current command sender
+     * @param key message or dictionary key
      * @param context literal and component template variables
      * @since 1.0.0
      */
@@ -404,8 +423,9 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * messages.info(sender, "messages.ready");
      * }
+     *
      * @param sender current command sender
-     * @param key    message or dictionary key
+     * @param key message or dictionary key
      * @since 1.0.0
      */
     public void info(S sender, String key) {
@@ -417,8 +437,9 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * messages.warn(sender, "messages.ready", context);
      * }
-     * @param sender  current command sender
-     * @param key     message or dictionary key
+     *
+     * @param sender current command sender
+     * @param key message or dictionary key
      * @param context literal and component template variables
      * @since 1.0.0
      */
@@ -431,8 +452,9 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * messages.warn(sender, "messages.ready");
      * }
+     *
      * @param sender current command sender
-     * @param key    message or dictionary key
+     * @param key message or dictionary key
      * @since 1.0.0
      */
     public void warn(S sender, String key) {
@@ -444,8 +466,9 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * messages.error(sender, "messages.ready", context);
      * }
-     * @param sender  current command sender
-     * @param key     message or dictionary key
+     *
+     * @param sender current command sender
+     * @param key message or dictionary key
      * @param context literal and component template variables
      * @since 1.0.0
      */
@@ -458,8 +481,9 @@ public final class OrdelMessages<S> {
      * {@snippet :
      * messages.error(sender, "messages.ready");
      * }
+     *
      * @param sender current command sender
-     * @param key    message or dictionary key
+     * @param key message or dictionary key
      * @since 1.0.0
      */
     public void error(S sender, String key) {

@@ -25,6 +25,7 @@ public interface OrdelSenderAdapter<S> {
      * @param sender current sender
      * @param permission platform permission name
      * @return whether the permission is granted
+     * @since 2.0.0
      */
     default boolean hasPermission(S sender, String permission) {
         return false;
@@ -35,6 +36,7 @@ public interface OrdelSenderAdapter<S> {
      * {@snippet :
      * adapter.audience(sender).sendMessage(Component.text("Ready"));
      * }
+     *
      * @param sender current sender
      * @return the audience receiving messages for this sender
      * @since 1.0.0
@@ -46,6 +48,7 @@ public interface OrdelSenderAdapter<S> {
      * {@snippet :
      * var locale = Optional.ofNullable(adapter.locale(sender));
      * }
+     *
      * @param sender current sender
      * @return the preferred locale, or null to use default definitions
      * @since 1.0.0
@@ -57,6 +60,7 @@ public interface OrdelSenderAdapter<S> {
      * {@snippet :
      * boolean player = adapter.isPlayer(sender);
      * }
+     *
      * @param sender current sender
      * @return whether the sender represents a player
      * @since 1.0.0

@@ -25,7 +25,15 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Collection;
 
-/** Typed access to Minecraft arguments on the server thread. */
+/**
+ * Typed access to Minecraft arguments on the server thread.
+ * {@snippet :
+ * var target = OrdelFabricArguments.player("target");
+ * root.argument(target).executes(context -> target.get(context).getId());
+ * }
+ *
+ * @since 2.0.0
+ */
 public final class OrdelFabricArguments {
     private OrdelFabricArguments() {}
 
@@ -36,8 +44,10 @@ public final class OrdelFabricArguments {
 
     /**
      * Resolves absolute, relative or local coordinates.
+     *
      * @param name argument name
      * @return vanilla position with centering on integral X and Z
+     * @since 2.0.0
      */
     public static OrdelArgument<Vec3> vec3(String name) {
         return OrdelArgument.resolved(name, Vec3Argument.vec3(),
@@ -46,8 +56,10 @@ public final class OrdelFabricArguments {
 
     /**
      * Resolves a block position without requiring a loaded chunk.
+     *
      * @param name argument name
      * @return block coordinates in the execution world
+     * @since 2.0.0
      */
     public static OrdelArgument<BlockPos> blockPos(String name) {
         return OrdelArgument.resolved(name, BlockPosArgument.blockPos(),
@@ -56,8 +68,10 @@ public final class OrdelFabricArguments {
 
     /**
      * Requires a single player.
+     *
      * @param name argument name
      * @return a selector for one player
+     * @since 2.0.0
      */
     public static OrdelArgument<ServerPlayer> player(String name) {
         return OrdelArgument.resolved(name, EntityArgument.player(),
@@ -66,8 +80,10 @@ public final class OrdelFabricArguments {
 
     /**
      * Selects one or more players.
+     *
      * @param name argument name
      * @return a selector for players
+     * @since 2.0.0
      */
     public static OrdelArgument<Collection<ServerPlayer>> players(String name) {
         return OrdelArgument.resolved(name, EntityArgument.players(),
@@ -76,8 +92,10 @@ public final class OrdelFabricArguments {
 
     /**
      * Requires a single entity.
+     *
      * @param name argument name
      * @return a selector for one entity
+     * @since 2.0.0
      */
     public static OrdelArgument<Entity> entity(String name) {
         return OrdelArgument.resolved(name, EntityArgument.entity(),
@@ -86,8 +104,10 @@ public final class OrdelFabricArguments {
 
     /**
      * Selects one or more entities.
+     *
      * @param name argument name
      * @return a selector for entities
+     * @since 2.0.0
      */
     public static OrdelArgument<Collection<? extends Entity>> entities(String name) {
         return OrdelArgument.resolved(name, EntityArgument.entities(),
@@ -96,8 +116,10 @@ public final class OrdelFabricArguments {
 
     /**
      * Looks up a registered entity type.
+     *
      * @param name argument name
      * @return an entry in the entity type registry
+     * @since 2.0.0
      */
     public static OrdelArgument<EntityType<?>> entityType(String name) {
         return registry(name, Registries.ENTITY_TYPE);
@@ -105,10 +127,12 @@ public final class OrdelFabricArguments {
 
     /**
      * Minecraft 26.4 looks up entries in the active parse context.
+     *
      * @param <T> registry value type
      * @param name argument name
      * @param registry target registry
      * @return a native registry argument
+     * @since 2.0.0
      */
     public static <T> OrdelArgument<T> registry(String name, ResourceKey<Registry<T>> registry) {
         return OrdelArgument.resolved(name, ResourceArgument.resource(registry),

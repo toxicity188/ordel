@@ -33,7 +33,16 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 import java.util.logging.Level;
 
-/** Main-thread Bukkit installation. Close before changing registrations or disabling the plugin. */
+/**
+ * Main-thread Bukkit installation. Close before changing registrations or disabling the plugin.
+ * {@snippet :
+ * var ordel = OrdelBukkit.builder(audiences).build();
+ * ordel.register("ping", root -> root.executes(context -> 1));
+ * var registration = OrdelBukkit.register(plugin, ordel);
+ * }
+ *
+ * @since 2.0.0
+ */
 public final class OrdelBukkit implements OrdelRegistration, Listener {
     private final Plugin plugin;
     private final Ordel<CommandSender> ordel;
@@ -48,6 +57,7 @@ public final class OrdelBukkit implements OrdelRegistration, Listener {
      *
      * @param audiences plugin-owned audience provider
      * @return configured Bukkit builder
+     * @since 2.0.0
      */
     public static OrdelBuilder<CommandSender> builder(BukkitAudiences audiences) {
         return Ordel.builder(new OrdelSenderAdapter<>() {
@@ -77,6 +87,7 @@ public final class OrdelBukkit implements OrdelRegistration, Listener {
      * Suggests only online players visible to the requesting player.
      *
      * @return player suggestions
+     * @since 2.0.0
      */
     public static SuggestionProvider<CommandSender> players() {
         return OrdelArgument.strings(context -> Bukkit.getOnlinePlayers().stream()
@@ -88,6 +99,7 @@ public final class OrdelBukkit implements OrdelRegistration, Listener {
      * Suggests inventory item names usable with a native word argument.
      *
      * @return material suggestions
+     * @since 2.0.0
      */
     public static SuggestionProvider<CommandSender> materials() {
         return (context, builder) -> {
@@ -107,6 +119,7 @@ public final class OrdelBukkit implements OrdelRegistration, Listener {
      * @param ordel configured command engine
      * @return registration to close on disable
      * @throws IllegalArgumentException if a name conflicts with an existing registration
+     * @since 2.0.0
      */
     public static OrdelBukkit register(Plugin plugin, Ordel<CommandSender> ordel) {
         checkThread();
@@ -161,6 +174,7 @@ public final class OrdelBukkit implements OrdelRegistration, Listener {
      * Stops the host from exposing denied literal paths in console diagnostics.
      *
      * @param event host command event
+     * @since 2.0.0
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onConsoleCommand(ServerCommandEvent event) {
@@ -171,13 +185,18 @@ public final class OrdelBukkit implements OrdelRegistration, Listener {
      * Uses the same access checks before the server's player command parser.
      *
      * @param event host command event
+     * @since 2.0.0
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlayerCommand(PlayerCommandPreprocessEvent event) {
         if (ordel.engine().rejectInvalid(event.getPlayer(), event.getMessage())) event.setCancelled(true);
     }
 
-    /** Removes only entries still owned by this registration and refreshes connected clients. */
+    /**
+     * Removes only entries still owned by this registration and refreshes connected clients.
+     *
+     * @since 2.0.0
+     */
     @Override
     public void close() {
         checkThread();

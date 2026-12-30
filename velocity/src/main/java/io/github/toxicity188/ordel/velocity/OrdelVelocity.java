@@ -28,7 +28,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Native proxy registration. Install during proxy initialization and close on shutdown. */
+/**
+ * Native proxy registration. Install during proxy initialization and close on shutdown.
+ * {@snippet :
+ * var ordel = OrdelVelocity.builder().build();
+ * ordel.register("ping", root -> root.executes(context -> 1));
+ * var registration = OrdelVelocity.register(plugin, manager, ordel);
+ * }
+ *
+ * @since 2.0.0
+ */
 public final class OrdelVelocity implements OrdelRegistration {
     private final CommandManager manager;
     private final List<CommandMeta> installed = new ArrayList<>();
@@ -41,6 +50,7 @@ public final class OrdelVelocity implements OrdelRegistration {
      * Uses Velocity's Adventure audience, effective locale and permission service.
      *
      * @return configured proxy builder
+     * @since 2.0.0
      */
     public static OrdelBuilder<CommandSource> builder() {
         return Ordel.builder(new OrdelSenderAdapter<>() {
@@ -74,6 +84,7 @@ public final class OrdelVelocity implements OrdelRegistration {
      * @param ordel configured command engine
      * @return registration to close on shutdown
      * @throws IllegalArgumentException if a name conflicts with an existing registration
+     * @since 2.0.0
      */
     public static OrdelVelocity register(Object plugin, CommandManager manager, Ordel<CommandSource> ordel) {
         var registration = new OrdelVelocity(manager);
@@ -125,7 +136,11 @@ public final class OrdelVelocity implements OrdelRegistration {
         }
     }
 
-    /** Removes this plugin's registrations without removing a later replacement. */
+    /**
+     * Removes this plugin's registrations without removing a later replacement.
+     *
+     * @since 2.0.0
+     */
     @Override
     public void close() {
         for (var meta : installed) {

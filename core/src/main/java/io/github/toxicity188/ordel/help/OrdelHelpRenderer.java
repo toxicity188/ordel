@@ -28,6 +28,9 @@ import java.util.function.BiFunction;
 
 /**
  * Request-time help. Each page uses one language snapshot and the current access policy.
+ * {@snippet :
+ * ordel.help().send(sender, "tools", 1);
+ * }
  *
  * @param <S> platform source type
  * @since 2.0.0
@@ -50,6 +53,7 @@ public final class OrdelHelpRenderer<S> {
      * @param canonicalSuggestions use canonical literals for click suggestions
      * @param header transformation of the localized header lines
      * @param delivery page delivery callback
+     * @since 2.0.0
      */
     @ApiStatus.Internal
     public record Settings(
@@ -62,7 +66,11 @@ public final class OrdelHelpRenderer<S> {
         BiFunction<Integer, List<Component>, List<Component>> header,
         BiConsumer<Audience, List<Component>> delivery
     ) {
-        /** Copies the caller's styles. */
+        /**
+         * Copies the caller's styles.
+         *
+         * @since 2.0.0
+         */
         public Settings {
             styles = Map.copyOf(styles);
         }
@@ -75,6 +83,7 @@ public final class OrdelHelpRenderer<S> {
      * @param messages live language service
      * @param adapter sender policy
      * @param settings help presentation
+     * @since 2.0.0
      */
     @ApiStatus.Internal
     public OrdelHelpRenderer(
@@ -92,7 +101,9 @@ public final class OrdelHelpRenderer<S> {
 
     /**
      * Attaches help during declaration finalization.
+     *
      * @param parent declaration requesting help
+     * @since 2.0.0
      */
     @ApiStatus.Internal
     public void installHelp(OrdelCommand<S> parent) {
@@ -116,6 +127,7 @@ public final class OrdelHelpRenderer<S> {
      * @param source current sender
      * @param path canonical or alias path
      * @return usage for an accessible path
+     * @since 2.0.0
      */
     public Optional<Component> usage(S source, String path) {
         var route = engine.commandOrNull(path);
@@ -125,10 +137,12 @@ public final class OrdelHelpRenderer<S> {
 
     /**
      * Resolves the single usage safe to disclose for a failed command.
+     *
      * @param source sender
      * @param route matched command or null
      * @param session captured language
      * @return usage or null for ambiguous or inaccessible commands
+     * @since 2.0.0
      */
     @ApiStatus.Internal
     public @Nullable Component errorUsage(S source, @Nullable OrdelCommand<S> route, OrdelMessages<S>.Session session) {
@@ -144,9 +158,11 @@ public final class OrdelHelpRenderer<S> {
 
     /**
      * Finds the nearest permitted help route.
+     *
      * @param source sender
      * @param route matched command or null
      * @return a safe suggestion or an empty component
+     * @since 2.0.0
      */
     @ApiStatus.Internal
     public Component helpLink(S source, @Nullable OrdelCommand<S> route) {
@@ -168,6 +184,7 @@ public final class OrdelHelpRenderer<S> {
      * @param path canonical or alias path
      * @param page requested one-based page
      * @return immutable help page
+     * @since 2.0.0
      */
     public OrdelHelpPage render(S source, String path, int page) {
         return renderPage(source, path, null, page);
@@ -181,6 +198,7 @@ public final class OrdelHelpRenderer<S> {
      * @param query literal search text
      * @param page requested one-based page
      * @return filtered search page
+     * @since 2.0.0
      */
     public OrdelHelpPage search(S source, String path, String query, int page) {
         return renderPage(source, path, Objects.requireNonNull(query), page);
@@ -192,6 +210,7 @@ public final class OrdelHelpRenderer<S> {
      * @param source current sender
      * @param path canonical or alias path
      * @param page requested one-based page
+     * @since 2.0.0
      */
     public void send(S source, String path, int page) {
         deliver(source, render(source, path, page));
@@ -216,6 +235,7 @@ public final class OrdelHelpRenderer<S> {
      * @param source current sender
      * @param parent command that owns the help pages
      * @return visible page count, or zero when help is unavailable
+     * @since 2.0.0
      */
     @ApiStatus.Internal
     public int pageCount(S source, OrdelCommand<S> parent) {

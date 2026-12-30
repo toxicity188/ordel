@@ -14,7 +14,7 @@ import java.util.List;
 /**
  * Immutable page of rendered lines, including its header and footer.
  *
- * @param page  current one-based page
+ * @param page current one-based page
  * @param pages total pages
  * @param lines ordered output
  * @since 1.0.0
@@ -25,7 +25,8 @@ public record OrdelHelpPage(int page, int pages, List<Component> lines) {
      * {@snippet :
      * var page = new OrdelHelpPage(1, 1, List.of(Component.text("Ready")));
      * }
-     * @param page  one-based page number
+     *
+     * @param page one-based page number
      * @param pages total number of pages
      * @param lines rendered output in delivery order
      * @since 1.0.0

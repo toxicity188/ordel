@@ -49,8 +49,10 @@ public final class OrdelBuilder<S> {
 
     /**
      * Transforms the localized header and optional first-page components before delivery.
+     *
      * @param header receives the resolved one-based page and immutable header lines
      * @return this builder
+     * @since 2.0.0
      */
     public OrdelBuilder<S> helpHeader(BiFunction<Integer, List<Component>, List<Component>> header) {
         helpHeader = Objects.requireNonNull(header);
@@ -59,8 +61,10 @@ public final class OrdelBuilder<S> {
 
     /**
      * Delivers a complete rendered page in one callback, including search results.
+     *
      * @param consumer receives the audience and immutable lines
      * @return this builder
+     * @since 2.0.0
      */
     public OrdelBuilder<S> helpDelivery(BiConsumer<Audience, List<Component>> consumer) {
         delivery = Objects.requireNonNull(consumer);
@@ -69,7 +73,9 @@ public final class OrdelBuilder<S> {
 
     /**
      * Suggests the canonical literal path without trailing whitespace, even when displaying aliases.
+     *
      * @return this builder
+     * @since 2.0.0
      */
     public OrdelBuilder<S> canonicalSuggestions() {
         canonicalSuggestions = true;
@@ -81,7 +87,8 @@ public final class OrdelBuilder<S> {
      * {@snippet :
      * builder.helpIdentity("Tools", "1.0");
      * }
-     * @param name    canonical name
+     *
+     * @param name canonical name
      * @param version application version
      * @return this builder
      * @since 1.0.0
@@ -102,6 +109,7 @@ public final class OrdelBuilder<S> {
      * {@snippet :
      * builder.helpFilter((sender, command) -> adapter.isPlayer(sender));
      * }
+     *
      * @param predicate extra recipient-specific visibility requirement
      * @return this builder
      * @since 1.0.0
@@ -116,6 +124,7 @@ public final class OrdelBuilder<S> {
      * {@snippet :
      * builder.lexel(lexel -> lexel.dictionary(d -> d.put("app.name", "Tools")));
      * }
+     *
      * @param configure callback for each Lexel builder
      * @return this builder
      * @since 1.0.0
@@ -130,6 +139,7 @@ public final class OrdelBuilder<S> {
      * {@snippet :
      * builder.errorLogger(error -> logger.log(Level.SEVERE, "Command failed", error));
      * }
+     *
      * @param logger receiver for the original execution failure
      * @return this builder
      * @since 1.0.0
@@ -149,6 +159,7 @@ public final class OrdelBuilder<S> {
      * @param kind usage token kind
      * @param style Adventure style for the token
      * @return this builder
+     * @since 2.0.0
      */
     public OrdelBuilder<S> usageStyle(OrdelUsageToken kind, Style style) {
         styles.put(kind, Objects.requireNonNull(style));
@@ -159,6 +170,7 @@ public final class OrdelBuilder<S> {
      * Includes permitted handler and switch permission labels in hover text.
      *
      * @return this builder
+     * @since 2.0.0
      */
     public OrdelBuilder<S> showPermissions() {
         showPermissions = true;
@@ -170,6 +182,7 @@ public final class OrdelBuilder<S> {
      * {@snippet :
      * builder.language(dataDirectory.resolve("lang.yml"));
      * }
+     *
      * @param value configured value
      * @return this builder
      * @since 1.0.0
@@ -186,6 +199,7 @@ public final class OrdelBuilder<S> {
      *     builder.defaults(stream);
      * }
      * }
+     *
      * @param stream caller-owned stream containing the complete default document
      * @return this builder
      * @throws IOException if reading or saving language data fails
@@ -201,8 +215,9 @@ public final class OrdelBuilder<S> {
      * {@snippet :
      * builder.header(OrdelMessageType.INFO, "header.notice");
      * }
+     *
      * @param type message presentation type
-     * @param key  message or dictionary key
+     * @param key message or dictionary key
      * @return this builder
      * @since 1.0.0
      */
@@ -216,6 +231,7 @@ public final class OrdelBuilder<S> {
      * {@snippet :
      * builder.disableHeader(OrdelMessageType.WARN);
      * }
+     *
      * @param type message presentation type
      * @return this builder
      * @since 1.0.0
@@ -230,6 +246,7 @@ public final class OrdelBuilder<S> {
      * {@snippet :
      * builder.pageSize(8);
      * }
+     *
      * @param size number of visible entries per page, from 1 to 50
      * @return this builder
      * @throws IllegalArgumentException if size is outside 1?50
@@ -246,6 +263,7 @@ public final class OrdelBuilder<S> {
      * {@snippet :
      * var engine = builder.build();
      * }
+     *
      * @return new command engine
      * @throws IOException if reading or saving language data fails
      * @since 1.0.0

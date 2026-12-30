@@ -5,6 +5,10 @@
  * See LICENSE.md for the full license text.
  */
 
-/** Interactive command help and usage presentation. */
+/**
+ * Interactive command help and usage presentation.
+ *
+ * @since 2.0.0
+ */
 @org.jetbrains.annotations.NotNullByDefault
 package io.github.toxicity188.ordel.help;

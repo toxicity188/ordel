@@ -41,6 +41,10 @@ engine.messages().info(sender, "messages.saved", Context.builder().put("count", 
 
 For a Korean recipient the visible text is `[안내] 3개를 저장했습니다.`. Calling the key-first send overload with the same context omits the header.
 
+## Localized command errors
+
+Keep `[context:syntax]` in `errors.syntax` and `[context:help]` in `errors.invalid` for each locale. You can style the placeholder, as in `<yellow>[context:syntax]</yellow>`. Ordel checks that the rendered message preserves the usage or available help link and its click action. If the template drops the required hint, Ordel falls back to English.
+
 ## Optional help templates
 
 The default templates remain valid. Add these keys under `help` to customize a page.
