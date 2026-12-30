@@ -28,9 +28,10 @@ Ordel compiles command declarations into Mojang Brigadier nodes. The engine hand
 - Keep parser type independent of OrdelArgument<T> output. Bind Bukkit factories per dispatcher and carry the original Brigadier context alongside CommandSender. Fabric 26.4 ResourceArgument takes a registry key and reads the host parse context.
 - Breaking change: feat!: integrate native Minecraft arguments and preserve Brigadier suggestions [bukkit/src/main/java/io/github/toxicity188/ordel/argument/NativeArguments.java]
 - Use BetterRender's numeric MinecraftVersion comparison in the Bukkit adapter. Parse Bukkit revision and Paper build suffixes, probe the runtime namespace through 1.21.11, and use Mojang mappings on later releases. [bukkit/src/main/java/io/github/toxicity188/ordel/argument/MinecraftVersion.java]
+- Ordel 2.0.1 Fabric nests only core and engine. Consumers supply Adventure Platform Fabric, Lexel, gaml and MochaFloats exposed via api. [fabric/build.gradle.kts]
+- Match gaml, lexel and viewel Renovate settings with config:recommended, ignoring org.jetbrains:annotations and GitHub Actions java-jdk updates. [renovate.json]
 
 ## Notes
-- Ordel release verification passed offline. The four libraries produced 12 licensed JARs and matching metadata. GPG verified 20 signatures using a disposable key. Gradle dry-run included both registries and excluded test-plugin. A clean build removed the test key and signatures. No remote... [.github/workflows/release.yml]
 - gotcha: Minecraft 26.4.1 uses separate ParseBox and SuggestionBox projections. Fabric requires SerializableArgument wrappers and native permission checks. Spigot uses BukkitCommandWrapper permission predicates. Paper forwards its Bukkit command map to the dispatcher. [bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/NativeCommands.java]
 - Ordel 2.0 verification passed 19 tests, clean build, Javadoc, publication metadata, Gradle and POM consumers and Fabric artifact scan. Verified 18 Spigot/Paper console sessions, Fabric 26.4.1 data reload and Velocity 4.4.2-SNAPSHOT commands. No authenticated game client tested. [docs/verification.md]
 - Post-rename verification passed 20 tests, Javadoc, 5 distributions, 2 plugins, Gradle and POM consumers, Fabric 26.4.1 reload and Velocity 4.4.2-SNAPSHOT. IDEA root reported no Java diagnostics across 33 files. Four Gradle warnings remain for dynamic aliases, the repository API and the Spigot... [docs/verification.md]
@@ -40,28 +41,29 @@ Ordel compiles command declarations into Mojang Brigadier nodes. The engine hand
 - New feature: feat: extend command handling and platform support [buildSrc/src/main/kotlin/ordel.library.gradle.kts]
 - Spigot/Paper 1.21.4 and 26.4.1 and Fabric 26.4.1 matched vanilla anchored eyes Y=67.7775000333786. On 26.4.1 the Bukkit hosts' decoded player argument rejects bare UUID, while entity accepts it. Verify native fixture logs with -Native. [docs/verification.md]
 - gotcha: On Paper 1.21.x the reflection rewriter can map WorldData to LevelData even for a mojang manifest. Use getWorldData and its actual return type. The mapping probe must exercise ordel-bukkit, since ordel-paper uses the public API. [verification/MappingProbe.java]
+- gotcha: Run verification/consumer stageArtifacts separately from run verifyFabric to avoid Gradle implicit dependency errors. Both metadata modes and the Fabric 26.4.1 fixture built offline for 2.0.1. Artifact scan found 3 mod IDs and 36 classes. [verification/consumer/build.gradle.kts]
 
 ## Key files
 - `docs/verification.md`
 - `buildSrc/src/main/kotlin/ordel.library.gradle.kts`
+- `README.md`
 - `bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/BukkitBrigadierBridge.java`
 - `AGENTS.md`
-- `README.md`
 - `bukkit/AGENTS.md`
 - `bukkit/src/test/java/io/github/toxicity188/ordel/argument/OrdelBukkitArgumentsTest.java`
+- `core/src/main/java/io/github/toxicity188/ordel/help/OrdelHelpRenderer.java`
+- `bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/OrdelBukkit.java`
+- `docs/platforms.md`
 - `bukkit/src/main/java/io/github/toxicity188/ordel/argument/NativeArguments.java`
+- `core/src/main/java/io/github/toxicity188/ordel/Ordel.java`
 - `test-plugin/build.gradle.kts`
 - `bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/NativeCommands.java`
 - `verify-bukkit-log.ps1`
 - `paper/build.gradle.kts`
-- `core/src/main/java/io/github/toxicity188/ordel/help/OrdelHelpRenderer.java`
-- `bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/OrdelBukkit.java`
+- `core/src/main/java/io/github/toxicity188/ordel/OrdelBuilder.java`
 - `bukkit/src/shared/java/io/github/toxicity188/ordel/argument/OrdelBukkitArguments.java`
 - `bukkit/src/test/java/io/github/toxicity188/ordel/bukkit/OrdelBukkitTest.java`
-- `docs/platforms.md`
-- `bukkit/src/main/java/io/github/toxicity188/ordel/argument/MinecraftVersion.java`
-- `core/src/main/java/io/github/toxicity188/ordel/Ordel.java`
-- `lang.yml`
+- `docs/fabric.md`
 
 ## Open questions
 - None logged yet.
