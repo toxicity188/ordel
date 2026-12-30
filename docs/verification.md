@@ -58,6 +58,17 @@ All 18 runs returned the centered position (1.5, 2, 3.5), preserved decimals and
 
 On Spigot and Paper 1.21.4 and 26.4.1 and Fabric 26.4.1, a further comparison used an armor stand with `execute as`, `at @s` and `anchored eyes`. Both `oprobe at ^ ^ ^1` and a vanilla marker summoned at those coordinates returned (1205.5, 67.7775000333786, 1206.5).
 
+## Paper plugin mappings
+
+On each of the five Paper 1.21.x builds above, [MappingProbe](../verification/MappingProbe.java) ran twice with the same classes. Paper loaded the `mojang` JAR directly and the `spigot` JAR from `.paper-remapped`. Both runs parsed eight arguments and resolved the two positions, pig and plains. The selector checks only parsed input. The probe exercises the Bukkit bindings in Paper's class loader. The regular Paper fixture uses Paper's public argument API.
+
+1. Run `./gradlew :test-plugin:shadowJar`. In an empty directory, compile the probe with `javac -proc:none --release 21 -d .` and put the Spigot fixture's Shadow JAR, Spigot API and Brigadier on the classpath.
+2. Extract `io/github/toxicity188/ordel/argument` and `io/github/toxicity188/ordel/engine` from the Shadow JAR. Create `plugin.yml` with name `MappingProbe`, main `probe.MappingProbe`, version `'1.0'` and api-version `'1.21.4'`.
+3. Package `io`, `probe` and `plugin.yml` twice with `jar cfm`. Set `paperweight-mappings-namespace` to `spigot` in one manifest and `mojang` in the other.
+4. Start Paper once per JAR with `--add-plugin` and default remapping. Check the path after `Probe jar`, eight `Parsed` lines and `Mapping checks passed`. Stop each server before starting the next.
+
+Both hosts use Mojang mappings from 26.1 onward. Run the regular fixtures on those builds.
+
 ## Fabric and Velocity
 
 The Fabric 26.4.1 dedicated server used Java 25, Loader 0.20.1, Fabric API 0.170.1+26.4.1, the production Ordel JAR and the independently built smoke mod. The nested artifact scan found 21 distinct mod IDs and 1269 classes. The server printed `Ordel smoke OK`, one Usage message for `ordelsmoke play` and `Ordel smoke OK 5` for the complete invocation. After a server data reload, `ordelsmoke play 9` and `ordelsmoke help` succeeded.

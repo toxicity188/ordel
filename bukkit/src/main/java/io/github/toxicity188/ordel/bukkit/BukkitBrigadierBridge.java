@@ -113,6 +113,8 @@ final class BukkitBrigadierBridge {
             var accessor = dispatcherAccessor(type);
             roots.put(dispatcher(accessor.invoke(vanilla)).getRoot(), dispatcher(accessor.invoke(commands)).getRoot());
         }
+        // Spigot patches this method into the server's copy of Brigadier.
+        @SuppressWarnings("JavaReflectionMemberAccess")
         var remove = CommandNode.class.getMethod("removeCommand", String.class);
         var installed = new IdentityHashMap<CommandNode<Object>, List<CommandNode<Object>>>();
         for (var entry : roots.entrySet()) {

@@ -1,0 +1,8 @@
+# #0020 NativeArguments assumes 1.21.x uses Spigot names. Paper can expose Mojang mappings on the same game version. Resolve actual native symbols during binding instead.
+
+- 2026-12-30T09:30:37Z `issue`: NativeArguments assumes 1.21.x uses Spigot names. Paper can expose Mojang mappings on the same game version. Resolve actual native symbols during binding instead.
+- 2026-12-30T09:34:08Z `attempt`: The original 1.21.4 binding passed with Paper reflection rewriting but failed without it with ClassNotFoundException for ArgumentVec3. Replaced the version switch with class and method signature lookup. (partial)
+- 2026-12-30T09:38:27Z `attempt`: A Mojang class probe alone missed Paper reflection rewriting WorldData to LevelData. With the mojang manifest, binding failed on the registry lookup on Paper 1.21.x. (failed)
+- 2026-12-30T09:39:41Z `attempt`: Look up getWorldData directly for Mojang mappings and select the accessor by SaveData return type on Spigot mappings. Mojang manifest passed all eight bindings on Paper 1.21.4 and 1.21.11. (partial)
+- 2026-12-30T09:41:33Z `attempt`: The same eight native arguments passed on five Paper 1.21.x builds with both plugin namespaces. The native log verifier also passed on all nine Spigot builds, including the Mojang-only 26.x line. (worked)
+- 2026-12-30T09:44:17Z `fix`: NativeArguments detects CommandSourceStack through 1.21.11, uses Mojang mappings from 26.1, and matches method names and parameter types. MappingProbe passed all eight arguments on five Paper versions with both manifest namespaces. All nine Spigot logs passed -Native. [bukkit/src/main/java/io/github/toxicity188/ordel/argument/NativeArguments.java:29]

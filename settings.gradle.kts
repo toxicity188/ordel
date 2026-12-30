@@ -11,6 +11,7 @@ project(":paper-test-plugin").projectDir = file("verification/paper")
 include("velocity-smoke")
 project(":velocity-smoke").projectDir = file("verification/velocity")
 dependencyResolutionManagement {
+    @Suppress("UnstableApiUsage")
     repositories {
         mavenCentral()
         maven("https://libraries.minecraft.net/") { content { includeGroup("com.mojang") } }

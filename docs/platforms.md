@@ -21,6 +21,8 @@ Use the [Spigot fixture](../test-plugin/build.gradle.kts) as a packaging example
 
 For a Spigot biome, use `OrdelBukkitArguments.registry("biome", NamespacedKey.minecraft("worldgen/biome"), () -> Registry.BIOME)`. Supply the Bukkit registry that matches the Minecraft registry ID. On 1.21.x through 26.3 the adapter builds the parser with the server's registry access and enabled features. On 26.4.1 Minecraft supplies the lookup while parsing. See the [Spigot fixture](../test-plugin/src/main/java/io/github/toxicity188/ordel/example/OrdelTest.java).
 
+Through Minecraft 1.21.11, Paper can remap a plugin according to its `paperweight-mappings-namespace` manifest attribute. The Bukkit adapter checks which command classes the plugin can load before it binds native arguments. From 26.1 onward, both Spigot and Paper use Mojang mappings. See the [mapping checks](verification.md#paper-plugin-mappings).
+
 ## Paper
 
 Depend on `io.github.toxicity188.ordel:ordel-paper:2.0.0` and declare the server's `io.papermc.paper:paper-api` as a compile-only dependency. Keep Adventure, MiniMessage, Brigadier and Netty on the host. The [Paper fixture](../verification/paper/build.gradle.kts) needs no BukkitAudiences, relocation or reflection.

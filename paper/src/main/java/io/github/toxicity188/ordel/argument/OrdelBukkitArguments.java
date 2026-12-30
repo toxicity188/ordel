@@ -47,6 +47,7 @@ public final class OrdelBukkitArguments {
      * @param name argument name
      * @return vanilla position with centering on integral X and Z
      */
+    @SuppressWarnings("UnstableApiUsage") // Paper's native resolver returns an experimental Position.
     public static OrdelArgument<Location> vec3(String name) {
         return argument(name, () -> new Binding<>(ArgumentTypes.finePosition(true), (context, key) -> {
             var source = source(context);
@@ -59,6 +60,7 @@ public final class OrdelBukkitArguments {
      * @param name argument name
      * @return block coordinates in the execution world
      */
+    @SuppressWarnings("UnstableApiUsage") // Paper's native resolver returns an experimental Position.
     public static OrdelArgument<Location> blockPos(String name) {
         return argument(name, () -> new Binding<>(ArgumentTypes.blockPosition(), (context, key) -> {
             var source = source(context);

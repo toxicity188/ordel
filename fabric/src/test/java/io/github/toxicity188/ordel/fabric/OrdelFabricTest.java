@@ -27,6 +27,30 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class OrdelFabricTest {
     @Test
+    void preservesVanillaParsersAndSuggestions() throws IOException {
+        var arguments = List.of(
+            OrdelFabricArguments.vec3("position"),
+            OrdelFabricArguments.blockPos("block"),
+            OrdelFabricArguments.player("player"),
+            OrdelFabricArguments.players("players"),
+            OrdelFabricArguments.entity("entity"),
+            OrdelFabricArguments.entities("entities")
+        );
+        var ordel = OrdelFabric.builder((_, _) -> true).build();
+        ordel.register("native", root -> arguments.forEach(argument ->
+            root.command(argument.name()).argument(argument).executes(_ -> 1)));
+        try (var _ = OrdelFabric.registerWithPermissions(ordel)) {
+            var root = rebuild().getRoot().getChild("native");
+            for (var argument : arguments) {
+                var command = root.getChild(argument.name());
+                var node = (ArgumentCommandNode<?, ?>) command.getChild(argument.name());
+                assertSame(argument.type(), node.getType());
+                assertNull(node.getCustomSuggestions());
+            }
+        }
+    }
+
+    @Test
     void onlyExplicitSuggestionsRequestTheServerAfterEachRebuild() throws IOException {
         var ordel = OrdelFabric.builder((_, _) -> true).build();
         ordel.register("tools", root -> {

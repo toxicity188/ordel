@@ -11,6 +11,7 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.toxicity188.ordel.argument.BukkitArgumentBindings.Binding;
+import io.github.toxicity188.ordel.engine.OrdelArgument;
 import org.bukkit.*;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -26,16 +27,39 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
-/** CraftBukkit mappings for 1.21.x and Mojang names from 26.1. Resolve accessors only when binding. */
+/** Through 1.21.11 Paper can remap plugins. From 26.1 both Spigot and Paper use Mojang mappings. */
 @NotNullByDefault
 final class NativeArguments {
     private static final String CRAFT = Bukkit.getServer().getClass().getPackageName();
-    private static final boolean LEGACY = Bukkit.getBukkitVersion().startsWith("1.21.");
+    private static final boolean SPIGOT_MAPPINGS = usesSpigotMappings();
 
     private NativeArguments() {}
 
+    private static boolean usesSpigotMappings() {
+        var version = MinecraftVersion.parse(Bukkit.getBukkitVersion());
+        if (version.compareTo(MinecraftVersion.V1_21_11) > 0) return false;
+        try {
+            Class.forName("net.minecraft.commands.CommandSourceStack", false, NativeArguments.class.getClassLoader());
+            return false;
+        } catch (ClassNotFoundException ignored) {
+            return true;
+        }
+    }
+
     private static Class<?> minecraft(String name) throws ClassNotFoundException {
         return Class.forName("net.minecraft." + name);
+    }
+
+    private static Class<?> minecraft(String mojang, String spigot) throws ClassNotFoundException {
+        return minecraft(SPIGOT_MAPPINGS ? spigot : mojang);
+    }
+
+    private static Method method(Class<?> owner, String mojang, String spigot, Class<?>... parameters)
+        throws NoSuchMethodException {
+        var name = SPIGOT_MAPPINGS ? spigot : mojang;
+        return Arrays.stream(owner.getMethods())
+            .filter(method -> method.getName().equals(name) && Arrays.equals(method.getParameterTypes(), parameters))
+            .findFirst().orElseThrow(() -> new NoSuchMethodException(owner.getName() + "." + name + Arrays.toString(parameters)));
     }
 
     private static Method accessor(Class<?> owner, Class<?> result) throws NoSuchMethodException {
@@ -56,14 +80,14 @@ final class NativeArguments {
     }
 
     static Binding<Location> position(boolean block) throws ReflectiveOperationException {
-        var type = minecraft("commands.arguments.coordinates." + (block
-            ? LEGACY ? "ArgumentPosition" : "BlockPosArgument"
-            : LEGACY ? "ArgumentVec3" : "Vec3Argument"));
-        var factory = type.getMethod(LEGACY ? "a" : block ? "blockPos" : "vec3");
-        var read = type.getMethod(block ? LEGACY ? "b" : "getBlockPos" : LEGACY ? "a" : "getVec3",
+        var coordinates = "commands.arguments.coordinates.";
+        var type = block ? minecraft(coordinates + "BlockPosArgument", coordinates + "ArgumentPosition")
+            : minecraft(coordinates + "Vec3Argument", coordinates + "ArgumentVec3");
+        var factory = method(type, block ? "blockPos" : "vec3", "a");
+        var read = method(type, block ? "getBlockPos" : "getVec3", block ? "b" : "a",
             CommandContext.class, String.class);
-        var level = accessor(minecraft(LEGACY ? "commands.CommandListenerWrapper" : "commands.CommandSourceStack"),
-            minecraft(LEGACY ? "server.level.WorldServer" : "server.level.ServerLevel"));
+        var level = accessor(minecraft("commands.CommandSourceStack", "commands.CommandListenerWrapper"),
+            minecraft("server.level.ServerLevel", "server.level.WorldServer"));
         var world = level.getReturnType().getMethod("getWorld");
         var parser = (ArgumentType<?>) factory.invoke(null);
         var value = read.getReturnType();
@@ -74,9 +98,9 @@ final class NativeArguments {
                 return result.toLocation((World) invoke(world, invoke(level, context.getSource())));
             });
         }
-        var x = value.getMethod(LEGACY ? "u" : "getX");
-        var y = value.getMethod(LEGACY ? "v" : "getY");
-        var z = value.getMethod(LEGACY ? "w" : "getZ");
+        var x = method(value, "getX", "u");
+        var y = method(value, "getY", "v");
+        var z = method(value, "getZ", "w");
         return new Binding<>(parser, (context, name) -> {
             var pos = invoke(read, null, context, name);
             return new Location((World) invoke(world, invoke(level, context.getSource())),
@@ -85,13 +109,14 @@ final class NativeArguments {
     }
 
     private static Class<?> selector() throws ClassNotFoundException {
-        return minecraft("commands.arguments." + (LEGACY ? "ArgumentEntity" : "EntityArgument"));
+        return minecraft("commands.arguments.EntityArgument", "commands.arguments.ArgumentEntity");
     }
 
     static <T extends Entity> Binding<T> single(Class<T> type) throws ReflectiveOperationException {
         boolean player = type == Player.class;
-        var factory = selector().getMethod(player ? LEGACY ? "c" : "player" : LEGACY ? "a" : "entity");
-        var read = selector().getMethod(player ? LEGACY ? "e" : "getPlayer" : LEGACY ? "a" : "getEntity",
+        var selector = selector();
+        var factory = method(selector, player ? "player" : "entity", player ? "c" : "a");
+        var read = method(selector, player ? "getPlayer" : "getEntity", player ? "e" : "a",
             CommandContext.class, String.class);
         var convert = minecraft("world.entity.Entity").getMethod("getBukkitEntity");
         return new Binding<>((ArgumentType<?>) factory.invoke(null), (context, name) ->
@@ -100,8 +125,9 @@ final class NativeArguments {
 
     static <T extends Entity> Binding<List<T>> multiple(Class<T> type) throws ReflectiveOperationException {
         boolean player = type == Player.class;
-        var factory = selector().getMethod(player ? LEGACY ? "d" : "players" : LEGACY ? "b" : "entities");
-        var read = selector().getMethod(player ? LEGACY ? "f" : "getPlayers" : LEGACY ? "b" : "getEntities",
+        var selector = selector();
+        var factory = method(selector, player ? "players" : "entities", player ? "d" : "b");
+        var read = method(selector, player ? "getPlayers" : "getEntities", player ? "f" : "b",
             CommandContext.class, String.class);
         var convert = minecraft("world.entity.Entity").getMethod("getBukkitEntity");
         return new Binding<>((ArgumentType<?>) factory.invoke(null), (context, name) -> {
@@ -118,37 +144,43 @@ final class NativeArguments {
         var toNative = names.getMethod("toMinecraft", NamespacedKey.class);
         var toBukkit = names.getMethod("fromMinecraft", toNative.getReturnType());
         var keyType = minecraft("resources.ResourceKey");
-        var key = keyType.getMethod(LEGACY ? "a" : "createRegistryKey", toNative.getReturnType())
+        var key = method(keyType, "createRegistryKey", "a", toNative.getReturnType())
             .invoke(null, toNative.invoke(null, id));
         var resource = minecraft("commands.arguments.ResourceArgument");
         var parser = resourceParser(resource, keyType, key);
-        var read = resource.getMethod(LEGACY ? "a" : "getResource", CommandContext.class, String.class, keyType);
-        var holderKey = read.getReturnType().getMethod(LEGACY ? "h" : "key");
-        var identifier = keyType.getMethod(LEGACY ? "a" : "identifier");
-        return new Binding<T>(parser, (context, name) -> {
+        var read = method(resource, "getResource", "a", CommandContext.class, String.class, keyType);
+        var holderKey = method(read.getReturnType(), "key", "h");
+        var identifier = method(keyType, toNative.getReturnType().getSimpleName().equals("ResourceLocation")
+            ? "location" : "identifier", "a");
+        OrdelArgument.Resolver<T> resolver = (context, name) -> {
             var holder = invoke(read, null, context, name, key);
             var entry = (NamespacedKey) invoke(toBukkit, null, invoke(identifier, invoke(holderKey, holder)));
             @Nullable T result = registry.get(entry);
             if (result == null) throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument().create();
             return result;
-        });
+        };
+        return new Binding<>(parser, resolver);
     }
 
     private static ArgumentType<?> resourceParser(Class<?> resource, Class<?> keyType, Object key)
         throws ReflectiveOperationException {
         // 26.4 reads the registry from the parse context.
-        if (!LEGACY && Arrays.stream(resource.getMethods())
-            .anyMatch(method -> method.getName().equals("resource") && method.getParameterCount() == 1)) {
-            return (ArgumentType<?>) resource.getMethod("resource", keyType).invoke(null, key);
+        for (var factory : resource.getMethods()) {
+            if (Modifier.isStatic(factory.getModifiers()) && ArgumentType.class.isAssignableFrom(factory.getReturnType())
+                && factory.getParameterCount() == 1 && factory.getParameterTypes()[0] == keyType) {
+                return (ArgumentType<?>) factory.invoke(null, key);
+            }
         }
         var server = Bukkit.getServer().getClass().getMethod("getServer").invoke(Bukkit.getServer());
-        var data = accessor(server.getClass(), minecraft("world.level.storage." + (LEGACY ? "SaveData" : "WorldData")));
+        // Paper's reflection rewriter can translate the Mojang name WorldData to LevelData.
+        var data = SPIGOT_MAPPINGS ? accessor(server.getClass(), minecraft("world.level.storage.SaveData"))
+            : server.getClass().getMethod("getWorldData");
         var features = minecraft("world.flag.FeatureFlagSet");
         var flags = accessor(data.getReturnType(), features).invoke(data.invoke(server));
-        var lookup = minecraft("core.HolderLookup$" + (LEGACY ? "a" : "Provider"));
+        var lookup = minecraft("core.HolderLookup$Provider", "core.HolderLookup$a");
         var registries = accessor(server.getClass(), lookup).invoke(server);
         var build = minecraft("commands.CommandBuildContext");
-        var context = build.getMethod(LEGACY ? "a" : "simple", lookup, features).invoke(null, registries, flags);
-        return (ArgumentType<?>) resource.getMethod(LEGACY ? "a" : "resource", build, keyType).invoke(null, context, key);
+        var context = method(build, "simple", "a", lookup, features).invoke(null, registries, flags);
+        return (ArgumentType<?>) method(resource, "resource", "a", build, keyType).invoke(null, context, key);
     }
 }

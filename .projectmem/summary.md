@@ -6,6 +6,8 @@ _Last updated: 2026-12-30_
 Ordel compiles command declarations into Mojang Brigadier nodes. The engine handles permissions, arguments, registration, dispatch and suggestions. Core supplies localized help, usage and message delivery through Adventure, gaml and Lexel.
 
 ## Recent issues
+- [DONE] #0021 IntelliJ inspections report a redundant type argument in NativeArguments and an unresolved reflective removeCommand lookup in BukkitBrigadierBridge. Check all project sources and resolve diagnostics without breaking host compatibility. (fixed)
+- [DONE] #0020 NativeArguments assumes 1.21.x uses Spigot names. Paper can expose Mojang mappings on the same game version. Resolve actual native symbols during binding instead. [bukkit/src/main/java/io/github/toxicity188/ordel/argument/NativeArguments.java:29] (fixed)
 - [DONE] #0019 Fabric standalone consumer compilation cannot access PacketContextProvider through player.getUUID() when only the permissions module is installed. (fixed)
 - [DONE] #0018 Spigot 26.4.1 custom provider after Vec3 received ServerPlayerSuggestionContext. Vec3Argument.getVec3 requires CommandSourceStack. Reproduced via restored command packet. (fixed)
 - [DONE] #0017 Verification harness rebuilt Paper fixture while two hosts read it, yielding class loading failures. Some Spigot runs also queued marker selectors before chunk load. (fixed)
@@ -14,9 +16,7 @@ Ordel compiles command declarations into Mojang Brigadier nodes. The engine hand
 - [DONE] #0014 OrdelBukkitTest fails JUnit discovery with missing Brigadier ArgumentType and CommandContext. The Bukkit build references libs.spigot instead of the shared Paper classpath. (fixed)
 - [DONE] #0013 Move Fabric Permissions API support into Ordel and keep host APIs off adapter consumer classpaths. (fixed)
 - [DONE] #0012 Native Paper 1.21.4 Adventure 4.20 reports NoSuchMethodError TextComponent.Builder.build() returning Component while rendering usage compiled with Adventure 5. (fixed)
-- [DONE] #0011 run-paper auto-detected the Spigot fixture from its own project and also remapped the Paper artifact passed via pluginJars. [test-plugin/build.gradle.kts] (fixed)
-- [DONE] #0010 Paper 26.4.1.build.94-beta declares JVM 25. Gradle rejected it on the Java 21 target compile classpath. [paper/build.gradle.kts] (fixed)
-- ...and 9 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
+- ...and 11 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
 
 ## Decisions
 - Replace the application command manager with a platform-neutral Brigadier engine. Reuse native platform dispatchers and host Brigadier. Keep Lexel 1.1.0 on Adventure 5.2.0 and isolate Bukkit plugin Adventure from host versions.
@@ -26,9 +26,10 @@ Ordel compiles command declarations into Mojang Brigadier nodes. The engine hand
 - Compile against Paper 26.4.1.build.+ and Spigot 26.4.1-R0.1-SNAPSHOT. Revalidate dynamic and changing versions on online classpath resolution, target Java 21, and check earlier releases through the separate Spigot and Paper matrix. [gradle/libs.versions.toml]
 - Breaking change: feat!: replace Cloud with a native Brigadier command engine for Ordel 2.0.0 [buildSrc/src/main/kotlin/ordel.java.gradle.kts]
 - Keep parser type independent of OrdelArgument<T> output. Bind Bukkit factories per dispatcher and carry the original Brigadier context alongside CommandSender. Fabric 26.4 ResourceArgument takes a registry key and reads the host parse context.
+- Breaking change: feat!: integrate native Minecraft arguments and preserve Brigadier suggestions [bukkit/src/main/java/io/github/toxicity188/ordel/argument/NativeArguments.java]
+- Use BetterRender's numeric MinecraftVersion comparison in the Bukkit adapter. Parse Bukkit revision and Paper build suffixes, probe the runtime namespace through 1.21.11, and use Mojang mappings on later releases. [bukkit/src/main/java/io/github/toxicity188/ordel/argument/MinecraftVersion.java]
 
 ## Notes
-- IDEA root inspection covers imported Ordel modules. The independent verification Gradle builds require separate project import for IDEA analysis; both validate using Gradle. Platform API classpaths report transitive dependency advisories.
 - Ordel release verification passed offline. The four libraries produced 12 licensed JARs and matching metadata. GPG verified 20 signatures using a disposable key. Gradle dry-run included both registries and excluded test-plugin. A clean build removed the test key and signatures. No remote... [.github/workflows/release.yml]
 - gotcha: Minecraft 26.4.1 uses separate ParseBox and SuggestionBox projections. Fabric requires SerializableArgument wrappers and native permission checks. Spigot uses BukkitCommandWrapper permission predicates. Paper forwards its Bukkit command map to the dispatcher. [bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/NativeCommands.java]
 - Ordel 2.0 verification passed 19 tests, clean build, Javadoc, publication metadata, Gradle and POM consumers and Fabric artifact scan. Verified 18 Spigot/Paper console sessions, Fabric 26.4.1 data reload and Velocity 4.4.2-SNAPSHOT commands. No authenticated game client tested. [docs/verification.md]
@@ -38,28 +39,29 @@ Ordel compiles command declarations into Mojang Brigadier nodes. The engine hand
 - Published six Ordel 2.0.0 modules to Maven Local only. All 30 files matched the build. A standalone offline Gradle build resolved every JAR from mavenLocal(), ran the Java 21 consumer, and checked Paper and Fabric with both default and POM-only metadata.
 - New feature: feat: extend command handling and platform support [buildSrc/src/main/kotlin/ordel.library.gradle.kts]
 - Spigot/Paper 1.21.4 and 26.4.1 and Fabric 26.4.1 matched vanilla anchored eyes Y=67.7775000333786. On 26.4.1 the Bukkit hosts' decoded player argument rejects bare UUID, while entity accepts it. Verify native fixture logs with -Native. [docs/verification.md]
+- gotcha: On Paper 1.21.x the reflection rewriter can map WorldData to LevelData even for a mojang manifest. Use getWorldData and its actual return type. The mapping probe must exercise ordel-bukkit, since ordel-paper uses the public API. [verification/MappingProbe.java]
 
 ## Key files
 - `docs/verification.md`
 - `buildSrc/src/main/kotlin/ordel.library.gradle.kts`
+- `AGENTS.md`
 - `README.md`
+- `bukkit/AGENTS.md`
 - `test-plugin/build.gradle.kts`
 - `bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/NativeCommands.java`
+- `bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/BukkitBrigadierBridge.java`
 - `verify-bukkit-log.ps1`
-- `AGENTS.md`
-- `bukkit/AGENTS.md`
+- `bukkit/src/test/java/io/github/toxicity188/ordel/argument/OrdelBukkitArgumentsTest.java`
 - `core/src/main/java/io/github/toxicity188/ordel/help/OrdelHelpRenderer.java`
+- `bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/OrdelBukkit.java`
+- `bukkit/src/shared/java/io/github/toxicity188/ordel/argument/OrdelBukkitArguments.java`
+- `bukkit/src/test/java/io/github/toxicity188/ordel/bukkit/OrdelBukkitTest.java`
+- `bukkit/src/main/java/io/github/toxicity188/ordel/argument/NativeArguments.java`
 - `lang.yml`
 - `core/src/main/java/io/github/toxicity188/ordel/message/CommandMessages.java`
 - `.github/workflows/release.yml`
 - `core/src/main/java/io/github/toxicity188/ordel/CloudErrors.java`
 - `plugin.yml`
-- `bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/BukkitOrdel.java`
-- `velocity/build.gradle.kts`
-- `core/src/main/java/io/github/toxicity188/ordel/HelpRenderer.java`
-- `bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/BukkitBrigadierBridge.java`
-- `paper/build.gradle.kts`
-- `gradle/libs.versions.toml`
 
 ## Open questions
 - None logged yet.

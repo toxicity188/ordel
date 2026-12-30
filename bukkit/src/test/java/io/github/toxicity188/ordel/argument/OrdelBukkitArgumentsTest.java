@@ -20,6 +20,18 @@ import static org.mockito.Mockito.mock;
 
 class OrdelBukkitArgumentsTest {
     @Test
+    void comparesMinecraftReleasesWithoutBukkitRevisionsOrPaperBuilds() {
+        var last = MinecraftVersion.V1_21_11;
+        assertTrue(MinecraftVersion.parse("1.21.9-R0.1-SNAPSHOT").compareTo(last) < 0);
+        assertEquals(0, MinecraftVersion.parse("1.21.11-R0.2-SNAPSHOT").compareTo(last));
+        assertTrue(MinecraftVersion.parse("1.21.12").compareTo(last) > 0);
+        assertTrue(MinecraftVersion.parse("26.1").compareTo(last) > 0);
+        assertEquals(MinecraftVersion.parse("26.1.0"), MinecraftVersion.parse("26.1.build.42-stable"));
+        assertEquals(new MinecraftVersion(26, 1, 2), MinecraftVersion.parse("26.1.2.build.74-stable"));
+        assertThrows(IllegalArgumentException.class, () -> MinecraftVersion.parse("1.21.invalid"));
+    }
+
+    @Test
     void keepsParsedArgumentsAndTheNativeSourcePerRegistration() throws Exception {
         var sender = mock(CommandSender.class);
         var value = BukkitArgumentBindings.argument("value", () -> new BukkitArgumentBindings.Binding<>(

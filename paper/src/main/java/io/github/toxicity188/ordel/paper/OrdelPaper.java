@@ -142,6 +142,7 @@ public final class OrdelPaper implements OrdelRegistration, Listener {
      *
      * @param event player-specific command tree
      */
+    @SuppressWarnings("UnstableApiUsage") // Paper exposes the outgoing Brigadier tree through this event.
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onSendCommands(AsyncPlayerSendCommandsEvent<?> event) {
         if (event.isAsynchronous() || root == null) return;

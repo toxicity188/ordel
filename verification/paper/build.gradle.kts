@@ -6,7 +6,10 @@ plugins {
 
 dependencies {
     implementation(project(":paper"))
-    compileOnly(libs.paper)
+    compileOnly(libs.paper) {
+        exclude(group = "org.apache.maven", module = "maven-resolver-provider")
+        exclude(group = "org.apache.logging.log4j", module = "log4j-api")
+    }
 }
 
 sourceSets.main {
