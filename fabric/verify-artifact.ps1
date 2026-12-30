@@ -1,4 +1,4 @@
-param([string]$Artifact = "$PSScriptRoot/build/libs/ordel-fabric-2.0.0.jar")
+param([string]$Artifact = "$PSScriptRoot/build/libs/ordel-fabric-2.0.1.jar")
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 $ids = @{}
@@ -35,4 +35,7 @@ function Test-Mod([IO.Stream]$Stream, [string]$Name) {
 }
 $stream = [IO.File]::OpenRead((Resolve-Path -LiteralPath $Artifact))
 try { Test-Mod $stream 'ordel' } finally { $stream.Dispose() }
+if ($ids.Count -ne 3 -or !($ids.Values -like "META-INF/jars/ordel-core-*.jar") -or !($ids.Values -like "META-INF/jars/ordel-engine-*.jar")) {
+    throw "Expected only Ordel core and engine as nested JARs."
+}
 Write-Output "Verified $($ids.Count) mod IDs and $($classes.Count) classes."

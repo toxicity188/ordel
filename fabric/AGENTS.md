@@ -8,7 +8,7 @@ Use `CommandRegistrationCallback` and native `CommandSourceStack`. Rebuild the n
 
 Check that Minecraft can serialize arguments, permissions and suggestions for parsing and completion. Check access again at execution. Use native server audiences and keep world mutations on the server thread.
 
-Include runtime libraries once through Loom. Leave Minecraft, Loader, Fabric API and Brigadier to the host. Inspect nested mod IDs and classes before adding an include.
+Include only Ordel core and engine through Loom. Expose external libraries through `api`. Leave Minecraft, Loader, Fabric API and Brigadier to the host. Inspect nested mod IDs and classes before adding an include.
 
 ## Verification
 

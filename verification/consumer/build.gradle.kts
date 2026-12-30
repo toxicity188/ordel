@@ -5,7 +5,7 @@ val stageArtifacts by tasks.registering(Sync::class) {
     into(stagedRepository)
     for (module in listOf("engine", "core", "bukkit", "paper", "velocity", "fabric")) {
         val artifact = "ordel-$module"
-        val version = providers.gradleProperty("ordelVersion").getOrElse("2.0.0")
+        val version = providers.gradleProperty("ordelVersion").getOrElse("2.0.1")
         val output = file("../../$module/build")
         into("io/github/toxicity188/ordel/$artifact/$version") {
             from(output.resolve("libs")) { include("$artifact-$version*.jar") }
@@ -33,7 +33,7 @@ val paperConsumer = configurations.create("paperConsumer") {
     attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
 }
 dependencies {
-    val version = providers.gradleProperty("ordelVersion").getOrElse("2.0.0")
+    val version = providers.gradleProperty("ordelVersion").getOrElse("2.0.1")
     implementation("com.mojang:brigadier:1.3.10")
     implementation("io.github.toxicity188.ordel:ordel-core:$version")
     fabricConsumer("io.github.toxicity188.ordel:ordel-fabric:$version")

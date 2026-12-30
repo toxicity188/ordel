@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.loom)
     alias(libs.plugins.resource.fabric)
 }
-version = "2.0.0"
+version = "2.0.1"
 fabricModJson {
     id = "ordel_smoke"
     name = "Ordel integration fixture"
@@ -25,5 +25,5 @@ dependencies {
     minecraft(libs.minecraft)
     implementation(libs.loader)
     implementation(fabricApi.module("fabric-permission-api-v1", libs.versions.fabricApi.get()))
-    implementation("io.github.toxicity188.ordel:ordel-fabric:2.0.0")
+    implementation("io.github.toxicity188.ordel:ordel-fabric:2.0.1")
 }

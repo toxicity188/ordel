@@ -25,7 +25,7 @@ Through Minecraft 1.21.11, Paper can remap a plugin according to its `paperweigh
 
 ## Paper
 
-Depend on `io.github.toxicity188.ordel:ordel-paper:2.0.0` and declare the server's `io.papermc.paper:paper-api` as a compile-only dependency. Keep Adventure, MiniMessage, Brigadier and Netty on the host. The [Paper fixture](../verification/paper/build.gradle.kts) needs no BukkitAudiences, relocation or reflection.
+Depend on `io.github.toxicity188.ordel:ordel-paper:2.0.1` and declare the server's `io.papermc.paper:paper-api` as a compile-only dependency. Keep Adventure, MiniMessage, Brigadier and Netty on the host. The [Paper fixture](../verification/paper/build.gradle.kts) needs no BukkitAudiences, relocation or reflection.
 
 ```java
 var ordel = OrdelPaper.builder().build();

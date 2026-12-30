@@ -37,7 +37,7 @@ Choose the adapter for your server. It brings in `ordel-core` and `ordel-engine`
 | [Fabric](docs/fabric.md) 26.4–26.4.x | `ordel-fabric` | `OrdelFabric` | 25 |
 | [Velocity](docs/platforms.md#velocity) 4.4.2-SNAPSHOT | `ordel-velocity` | `OrdelVelocity` | 25 |
 
-Paper and Velocity supply Adventure. On Spigot, your plugin creates and closes its own `BukkitAudiences` instance. Fabric requires Fabric API. You can install Ordel alongside it or bundle Ordel with your mod. Choose one installation method to avoid loading two copies.
+Paper and Velocity supply Adventure. On Spigot, your plugin creates and closes its own `BukkitAudiences` instance. Fabric requires Fabric API and the [external runtime libraries](docs/fabric.md). Install Ordel once or bundle it with your mod.
 
 See the [tested server builds](docs/verification.md) for exact versions.
 
@@ -49,7 +49,7 @@ On Paper, players can roll a die with `/dice roll <sides>` or `/d roll <sides>`.
 
 ### 1. Add Ordel
 
-Start with a Gradle project using JDK 25 and Paper 26.4.1. This example targets Ordel `2.0.0`.
+Start with a Gradle project using JDK 25 and Paper 26.4.1. This example targets Ordel `2.0.1`.
 
 If the version you need hasn't reached Maven Central yet, [stage the artifacts locally](docs/packaging.md). Add `verification/consumer/build/repository` from your Ordel checkout as a Maven repository in the plugin project.
 
@@ -70,7 +70,7 @@ repositories {
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:26.4.1.build.+")
-    implementation("io.github.toxicity188.ordel:ordel-paper:2.0.0")
+    implementation("io.github.toxicity188.ordel:ordel-paper:2.0.1")
 }
 ```
 

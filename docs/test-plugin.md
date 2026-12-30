@@ -2,8 +2,8 @@
 
 Build both with `./gradlew :test-plugin:build :paper-test-plugin:build`. The fixtures share declarations, language data and a standard plugin.yml. Install exactly one JAR.
 
-- Spigot uses `test-plugin/build/libs/test-plugin-2.0.0-all.jar` and an isolated BukkitAudiences platform.
-- Paper uses `verification/paper/build/libs/paper-test-plugin-2.0.0-all.jar` and the native command lifecycle. It loads the host Adventure implementation.
+- Spigot uses `test-plugin/build/libs/test-plugin-2.0.1-all.jar` and an isolated BukkitAudiences platform.
+- Paper uses `verification/paper/build/libs/paper-test-plugin-2.0.1-all.jar` and the native command lifecycle. It loads the host Adventure implementation.
 
 Use `./gradlew :test-plugin:runServer -PpaperVersion=1.21.4` or omit the property for 26.4.1. The run-paper plugin uses its shared server cache and a per-version `test-plugin/run/<version>` directory. Install JDK 21 and 25 to run both families. Set `server-ip=127.0.0.1` and retain online authentication. On first use, read the Minecraft EULA and accept it manually only if you agree.
 
