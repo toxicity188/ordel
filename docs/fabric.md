@@ -1,22 +1,21 @@
-# Fabric
+# Fabric server integration
 
-The library and smoke mod each generate their descriptor with the Resource Factory Fabric convention plugin. Edit the corresponding Gradle script's `fabricModJson` block to change metadata. Loom adds the nested JAR entries when it assembles the production archive.
-
-Build with JDK 25 and `./gradlew :fabric:jar`. The production artifact for unobfuscated Minecraft 26.3 is `fabric/build/libs/ordel-fabric-1.0.0.jar`. Install this library mod once alongside compatible Fabric Loader and Fabric API. Ordel supplies no entrypoint or automatic commands. A consuming mod creates its manager once during server mod initialization using FabricOrdel.create(coordinator). Cloud Fabric connects it to Fabric registration events. For a manager the application already owns, use FabricOrdel.builder(manager).
-
-The outer mod includes Ordel core, Cloud Fabric, Cloud Minecraft Extras, Adventure Platform Fabric, gaml, Lexel core and gaml, and MochaFloats runtime, parser and lexer. Cloud Fabric supplies Cloud core, services, Brigadier, modded common and GeAnTyRef in its own nested JARs. Adventure Platform Fabric supplies Adventure API and MiniMessage. Minecraft provides Netty. Host requirements are declared in fabric.mod.json.
-
-Maven dependencies describe the Java API for compile-time consumers. A Fabric installation loads nested JARs through Loader. Avoid installing a second copy of the same library mod as well as embedding it.
-
-After staging the consumer repository described in packaging.md, run `./gradlew -p verification/fabric build`. Install the resulting ordel-fabric-smoke JAR alongside the production library and Fabric API in a separate 26.3 server. After accepting the Minecraft EULA yourself and starting the server, execute `ordelsmoke` from the console. The expected message contains “Ordel smoke OK”.
-
-## Register during mod initialization
+Target Minecraft 26.4.1 only. Use Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.1+26.4.1. Loom 1.20-SNAPSHOT builds the production artifact with `:fabric:jar`.
 
 ```java
-var engine = FabricOrdel.create(ExecutionCoordinator.simpleCoordinator()).build();
-engine.command("ordelsmoke").register(root -> root.permission(Permission.empty())
-    .build(b -> b.handler(c -> engine.messages().send("help.header", c.sender(),
-        Context.builder().put("name", "Ordel smoke OK").build()))));
+var ordel = OrdelFabric.builder().build();
+ordel.register("example", root -> root.permission(OrdelPermission.ANYONE)
+    .required("amount", IntegerArgument.integer(1, 64))
+    .executes(context -> IntegerArgument.getInteger(context, "amount")));
+var registration = OrdelFabric.register(ordel);
 ```
 
-Call this once from the consuming mod's initializer and handle IOException there. Running `ordelsmoke` in the dedicated server console should display `Ordel smoke OK`. The [smoke mod](../verification/fabric/src/main/java/io/github/toxicity188/ordel/fixture/SmokeMod.java) contains the complete initializer.
+Call this once from the mod initializer. The callback installs declarations on each new dispatcher, including data reloads. Closing the handle disconnects future rebuilds. Reload server data to discard the old command boxes. For registry-dependent arguments, use your own `CommandRegistrationCallback`, build the declarations using its build context and call `OrdelFabric.install(dispatcher, ordel)` inside that callback. Pick one installation path. Duplicate roots fail before mutation.
+
+Use Minecraft's native `net.minecraft.commands.arguments` factories for registry types. The adapter maps Brigadier primitives to serializable wrappers. Minecraft 26.4.1 constructs separate ParseBox and SuggestionBox trees. Only compatible arguments can cross this boundary. The server executes against CommandSourceStack. The player suggestion bridge supplies a native source stack. Keep game mutations on the server thread.
+
+Vanilla has permission levels. Each named permission uses COMMANDS_GAMEMASTER. Declare public commands with `OrdelPermission.ANYONE`. Named third-party permission nodes need an application-provided policy. Arbitrary sender predicates cannot be represented in the client's permission tree. Execution checks the actual source again. The Adventure bridge uses MinecraftServerAudiences and reads the current player language. Other sources use the default locale.
+
+Install `ordel-fabric-2.0.0.jar` once alongside Fabric API or include that artifact once in a consumer. The runtime JAR includes engine, core, Adventure Platform Fabric 7.3.0, Lexel, gaml and MochaFloats. Minecraft provides Brigadier. Loader and Fabric API stay external. Maven metadata exposes types for compilation. Avoid packaging transitive copies alongside the nested distribution.
+
+Build the [isolated fixture](../verification/fabric/src/main/java/io/github/toxicity188/ordel/fixture/SmokeMod.java) after staging the publications. Install both JARs and Fabric API on a dedicated server. Check `ordelsmoke`, `ordelsmoke play` and `ordelsmoke play 5`.

@@ -1,0 +1,101 @@
+/*
+ * This source file is part of Ordel.
+ * Copyright (c) 2026 toxicity188
+ * Licensed under the MIT License.
+ * See LICENSE.md for the full license text.
+ */
+
+package io.github.toxicity188.ordel.engine;
+
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Objects;
+import java.util.function.Function;
+
+/**
+ * Typed key for a Brigadier value. Only an omitted optional value invokes its default.
+ *
+ * @param <T> parsed value type
+ * @since 2.0.0
+ */
+public final class OrdelArgument<T> {
+    private final String name;
+    private final ArgumentType<T> type;
+    private final Class<T> result;
+    private final @Nullable Function<CommandContext<?>, T> fallback;
+    private final String label;
+
+    private OrdelArgument(String name, ArgumentType<T> type, Class<T> result,
+                     @Nullable Function<CommandContext<?>, T> fallback, String label) {
+        this.name = OrdelCommand.validateName(name);
+        this.type = Objects.requireNonNull(type);
+        this.result = Objects.requireNonNull(result);
+        this.fallback = fallback;
+        this.label = label;
+    }
+
+    /**
+     * Declares a required argument. Use the boxed type for primitives.
+     *
+     * @param <T> parsed value type
+     * @param name argument name
+     * @param type native argument parser
+     * @param result runtime class of the parsed value
+     * @return required argument
+     */
+    public static <T> OrdelArgument<T> of(String name, ArgumentType<T> type, Class<T> result) {
+        return new OrdelArgument<>(name, type, result, null, "");
+    }
+
+    /**
+     * Returns an optional key whose default is safe to display.
+     *
+     * @param value static default
+     * @return optional argument with the given default
+     */
+    public OrdelArgument<T> optional(T value) {
+        return new OrdelArgument<>(name, type, result, ignored -> value, Objects.requireNonNull(value).toString());
+    }
+
+    /**
+     * Returns an optional key with a lazy, undisclosed default.
+     *
+     * @param supplier default for omitted input
+     * @return optional argument with a lazy default
+     */
+    public OrdelArgument<T> dynamic(Function<CommandContext<?>, T> supplier) {
+        return new OrdelArgument<>(name, type, result, Objects.requireNonNull(supplier), "");
+    }
+
+    /**
+     * Reads an invocation. A dynamic default is evaluated once per read of an omitted argument.
+     *
+     * @param context current Brigadier invocation
+     * @return parsed value or configured default
+     */
+    public T get(CommandContext<?> context) {
+        if (fallback != null && context.getNodes().stream().noneMatch(n ->
+            n.getNode() instanceof com.mojang.brigadier.tree.ArgumentCommandNode<?, ?> && n.getNode().getName().equals(name))) {
+            return Objects.requireNonNull(fallback.apply(context));
+        }
+        return context.getArgument(name, result);
+    }
+
+    /** {@return argument name} */
+    public String name() { return name; }
+
+    /** {@return native parser} */
+    public ArgumentType<T> type() { return type; }
+
+    /** {@return whether omission is allowed} */
+    public boolean optional() { return fallback != null; }
+
+    /**
+     * Empty for required or dynamically defaulted arguments.
+     *
+     * @return safe default text
+     */
+    public String defaultLabel() { return label; }
+}

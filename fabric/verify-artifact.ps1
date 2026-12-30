@@ -1,4 +1,4 @@
-param([string]$Artifact = "$PSScriptRoot/build/libs/ordel-fabric-1.0.0.jar")
+param([string]$Artifact = "$PSScriptRoot/build/libs/ordel-fabric-2.0.0.jar")
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 $ids = @{}
@@ -13,6 +13,9 @@ function Test-Mod([IO.Stream]$Stream, [string]$Name) {
         foreach ($item in $zip.Entries) {
             $path = $item.FullName
             if (!$path.EndsWith('.class') -or $path.EndsWith('module-info.class')) { continue }
+            if ($path -match '^(org/incendo/|com/mojang/brigadier/|net/minecraft/|net/fabricmc/loader/)') {
+                throw "Unexpected packaged class $path in $Name"
+            }
             if ($classes.ContainsKey($path)) { throw "Duplicate $path in $Name and $($classes[$path])" }
             $classes[$path] = $Name
         }

@@ -22,7 +22,7 @@ mavenPublishing {
     coordinates(project.group.toString(), "ordel-${project.name}", project.version.toString())
     pom {
         name.set("Ordel ${project.name}")
-        description.set("Hierarchical Cloud commands and localized Adventure messages")
+        description.set("Brigadier commands and localized Adventure messages")
         inceptionYear.set("2026")
         url.set(repositoryUrl)
         licenses {
@@ -54,7 +54,7 @@ publishing.publications.withType<MavenPublication>().configureEach {
             val dependency = dependencies.item(index) as org.w3c.dom.Element
             val artifact = dependency.getElementsByTagName("artifactId").item(0).textContent
             val group = dependency.getElementsByTagName("groupId").item(0).textContent
-            if (artifact in setOf("annotations", "paper-api", "velocity-api", "fabric-loader") || group == "net.fabricmc.fabric-api") {
+            if (artifact in setOf("annotations", "brigadier", "spigot-api", "paper-api", "velocity-api", "fabric-loader") || group == "net.fabricmc.fabric-api") {
                 dependency.getElementsByTagName("scope").item(0).textContent = "provided"
             }
         }

@@ -1,34 +1,29 @@
 plugins {
     id("ordel.java")
     alias(libs.plugins.shadow)
-    alias(libs.plugins.resource.paper)
-    alias(libs.plugins.run.paper)
 }
+
 dependencies {
     implementation(project(":bukkit"))
-    compileOnly(libs.paper)
 }
-paperPluginYaml {
-    name = "OrdelTest"
-    main = "io.github.toxicity188.ordel.example.OrdelTest"
-    version = project.version.toString()
-    apiVersion = "26.3"
-    for (path in listOf("help", "heal", "give", "reload", "world.help", "world.time")) {
-        permissions.create("ordeltest.$path") { default = xyz.jpenilla.resourcefactory.bukkit.Permission.Default.OP }
-    }
+
+sourceSets.main { java.srcDir("src/shared/java") }
+
+tasks.processResources {
+    val pluginVersion = project.version.toString()
+    inputs.property("version", pluginVersion)
+    filesMatching("plugin.yml") { expand("version" to pluginVersion) }
 }
+
 tasks.shadowJar {
-    dependencies {
-        exclude(dependency("net.kyori:.*:.*"))
-        exclude(dependency("io.netty:.*:.*"))
-    }
+    relocate("net.kyori", "ordeltest.privateapi.kyori")
     mergeServiceFiles()
     filesMatching("META-INF/services/**") { duplicatesStrategy = DuplicatesStrategy.INCLUDE }
 }
+
 tasks.assemble { dependsOn(tasks.shadowJar) }
-tasks.runServer {
-    minecraftVersion("26.3")
-    runDirectory.set(layout.projectDirectory.dir("run"))
-    pluginJars.setFrom(tasks.shadowJar.flatMap { it.archiveFile })
-    args("--host", "127.0.0.1")
+
+tasks.register("runServer") {
+    description = "Start the native Paper fixture with the shared run-paper cache."
+    dependsOn(":paper-test-plugin:runServer")
 }

@@ -1,0 +1,6 @@
+{
+  "id": "ordel-smoke",
+  "name": "Ordel smoke test",
+  "version": "2.0.0",
+  "main": "io.github.toxicity188.ordel.fixture.SmokePlugin"
+}

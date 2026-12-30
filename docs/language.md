@@ -34,7 +34,7 @@ messages:
 ```
 
 ```java
-builder.header(MessageType.INFO, "header.notice");
+builder.header(OrdelMessageType.INFO, "header.notice");
 var engine = builder.build();
 engine.messages().info(sender, "messages.saved", Context.builder().put("count", 3).build());
 ```

@@ -1,11 +1,11 @@
 [versions]
 resourceFactory = "1.5.0"
-fabricApi = "0.168.0+26.3"
-cloud = "2.1.0"
-cloudMinecraft = "2.0.1"
-lexel = "1.0.0"
+fabricApi = "0.170.1+26.4.1"
+lexel = "1.1.0"
 
 [libraries]
+codec = "commons-codec:commons-codec:1.23.0"
+guava = "com.google.guava:guava:33.8.0-jre"
 ant = "org.apache.ant:ant:1.10.18"
 licenser = "dev.yumi:yumi-gradle-licenser:4.0.0"
 mockito = "org.mockito:mockito-core:5.23.0"
@@ -13,18 +13,17 @@ gaml = "io.github.toxicity188.gaml:gaml:1.0.0"
 mocha-runtime = "org.redlance.mochafloats:runtime:6.3.0"
 mocha-parser = "org.redlance.mochafloats:parser:6.3.0"
 mocha-lexer = "org.redlance.mochafloats:lexer:6.3.0"
-minecraft = "com.mojang:minecraft:26.3"
+minecraft = "com.mojang:minecraft:26.4.1"
 loader = "net.fabricmc:fabric-loader:0.20.1"
-adventure-fabric = "net.kyori:adventure-platform-fabric:7.2.0"
-cloud-core = { module = "org.incendo:cloud-core", version.ref = "cloud" }
-cloud-extras = { module = "org.incendo:cloud-minecraft-extras", version.ref = "cloudMinecraft" }
-cloud-paper = { module = "org.incendo:cloud-paper", version.ref = "cloudMinecraft" }
-cloud-velocity = { module = "org.incendo:cloud-velocity", version.ref = "cloudMinecraft" }
-cloud-fabric = { module = "org.incendo:cloud-fabric", version.ref = "cloud" }
+adventure-fabric = "net.kyori:adventure-platform-fabric:7.3.0"
+adventure-legacy = "net.kyori:adventure-bom:4.20.0"
+adventure-bukkit = "io.github.toxicity188:adventure-platform-bukkit:5.2.0"
+brigadier = "com.mojang:brigadier:1.3.10"
 lexel-core = { module = "io.github.toxicity188.lexel:lexel-core", version.ref = "lexel" }
 lexel-gaml = { module = "io.github.toxicity188.lexel:lexel-gaml", version.ref = "lexel" }
-paper = "io.papermc.paper:paper-api:26.3.build.+"
-velocity = "com.velocitypowered:velocity-api:3.5.0-SNAPSHOT"
+spigot = "org.spigotmc:spigot-api:26.4.1-R0.1-SNAPSHOT"
+paper = "io.papermc.paper:paper-api:26.4.1.build.+"
+velocity = "com.velocitypowered:velocity-api:4.4.2-SNAPSHOT"
 annotations = "org.jetbrains:annotations:26.1.0"
 junit = "org.junit:junit-bom:6.1.3"
 publish-plugin = "com.vanniktech:gradle-maven-publish-plugin:0.37.0"
@@ -33,5 +32,4 @@ publish-plugin = "com.vanniktech:gradle-maven-publish-plugin:0.37.0"
 loom = { id = "net.fabricmc.fabric-loom", version = "1.20-SNAPSHOT" }
 shadow = { id = "com.gradleup.shadow", version = "9.6.1" }
 run-paper = { id = "xyz.jpenilla.run-paper", version = "3.1.0" }
-resource-paper = { id = "xyz.jpenilla.resource-factory-paper-convention", version.ref = "resourceFactory" }
 resource-fabric = { id = "xyz.jpenilla.resource-factory-fabric-convention", version.ref = "resourceFactory" }

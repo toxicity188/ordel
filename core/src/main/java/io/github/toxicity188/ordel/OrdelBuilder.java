@@ -7,13 +7,14 @@
 
 package io.github.toxicity188.ordel;
 
-import org.jetbrains.annotations.Nullable;
-
-import io.github.toxicity188.ordel.sender.SenderAdapter;
-import io.github.toxicity188.ordel.message.*;
 import io.github.toxicity188.lexel.LexelBuilder;
-import org.incendo.cloud.Command;
-import org.incendo.cloud.CommandManager;
+import io.github.toxicity188.ordel.engine.OrdelCommand;
+import io.github.toxicity188.ordel.help.OrdelHelpRenderer;
+import io.github.toxicity188.ordel.help.OrdelUsageToken;
+import io.github.toxicity188.ordel.message.*;
+import io.github.toxicity188.ordel.sender.OrdelSenderAdapter;
+import net.kyori.adventure.text.format.Style;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.*;
 import java.nio.file.Path;
@@ -22,16 +23,17 @@ import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 
 /**
- * Mutable single-threaded configuration for a caller-owned command manager.
+ * Mutable single-threaded configuration for one command engine.
  *
- * @param <C> command sender type
+ * @param <S> command sender type
  * @since 1.0.0
  */
-public final class OrdelBuilder<C> {
-    private final CommandManager<C> manager;
-    private final EnumMap<MessageType, String> headers = new EnumMap<>(Map.of(
-        MessageType.INFO, "header.info", MessageType.WARN, "header.warn", MessageType.ERROR, "header.error"));
-    private @Nullable SenderAdapter<C> adapter;
+public final class OrdelBuilder<S> {
+    private final Map<OrdelUsageToken, Style> styles = new EnumMap<>(OrdelUsageToken.class);
+    private boolean showPermissions;
+    private final EnumMap<OrdelMessageType, String> headers = new EnumMap<>(Map.of(
+        OrdelMessageType.INFO, "header.info", OrdelMessageType.WARN, "header.warn", OrdelMessageType.ERROR, "header.error"));
+    private final OrdelSenderAdapter<S> adapter;
     private byte @Nullable [] defaults;
     private @Nullable Path path;
     private int pageSize = 5;
@@ -48,19 +50,19 @@ public final class OrdelBuilder<C> {
      * @return this builder
      * @since 1.0.0
      */
-    public OrdelBuilder<C> helpIdentity(String name, String version) {
+    public OrdelBuilder<S> helpIdentity(String name, String version) {
         pluginName = Objects.requireNonNull(name);
         pluginVersion = Objects.requireNonNull(version);
         return this;
     }
 
-    private Consumer<LexelBuilder<CommandMessages.Recipient<C>>> customize = builder -> {
+    private Consumer<LexelBuilder<OrdelMessages.Recipient<S>>> customize = builder -> {
     };
-    private @Nullable Consumer<Throwable> logger;
-    private BiPredicate<C, Command<C>> visible = (sender, command) -> true;
+    private Consumer<Throwable> logger = error -> System.getLogger("Ordel").log(System.Logger.Level.ERROR, "Command failed", error);
+    private BiPredicate<S, OrdelCommand<S>> visible = (sender, command) -> true;
 
     /**
-     * Adds an application-specific visibility requirement to Cloud sender and permission checks.
+     * Adds a discovery filter after the sender and permission checks.
      * {@snippet :
      * builder.helpFilter((sender, command) -> adapter.isPlayer(sender));
      * }
@@ -68,7 +70,7 @@ public final class OrdelBuilder<C> {
      * @return this builder
      * @since 1.0.0
      */
-    public OrdelBuilder<C> helpFilter(BiPredicate<C, Command<C>> predicate) {
+    public OrdelBuilder<S> helpFilter(BiPredicate<S, OrdelCommand<S>> predicate) {
         visible = Objects.requireNonNull(predicate);
         return this;
     }
@@ -82,40 +84,48 @@ public final class OrdelBuilder<C> {
      * @return this builder
      * @since 1.0.0
      */
-    public OrdelBuilder<C> lexel(Consumer<LexelBuilder<CommandMessages.Recipient<C>>> configure) {
+    public OrdelBuilder<S> lexel(Consumer<LexelBuilder<OrdelMessages.Recipient<S>>> configure) {
         customize = Objects.requireNonNull(configure);
         return this;
     }
 
     /**
-     * Installs Ordel handlers for standard Cloud exceptions at build time. Later Cloud registrations take precedence.
+     * Reports execution and rendering failures without exposing their details to senders.
      * {@snippet :
-     * builder.exceptionHandlers(error -> logger.log(Level.SEVERE, "Command failed", error));
+     * builder.errorLogger(error -> logger.log(Level.SEVERE, "Command failed", error));
      * }
      * @param logger receiver for the original execution failure
      * @return this builder
      * @since 1.0.0
      */
-    public OrdelBuilder<C> exceptionHandlers(Consumer<Throwable> logger) {
+    public OrdelBuilder<S> errorLogger(Consumer<Throwable> logger) {
         this.logger = Objects.requireNonNull(logger);
         return this;
     }
 
-    OrdelBuilder(CommandManager<C> manager) {
-        this.manager = Objects.requireNonNull(manager);
+    OrdelBuilder(OrdelSenderAdapter<S> adapter) {
+        this.adapter = Objects.requireNonNull(adapter);
     }
 
     /**
-     * Configures delivery and recipient locale lookup.
-     * {@snippet :
-     * builder.senderAdapter(adapter);
-     * }
-     * @param value configured value
+     * Overrides the token style shared by help and invalid usage.
+     *
+     * @param kind usage token kind
+     * @param style Adventure style for the token
      * @return this builder
-     * @since 1.0.0
      */
-    public OrdelBuilder<C> senderAdapter(SenderAdapter<C> value) {
-        adapter = Objects.requireNonNull(value);
+    public OrdelBuilder<S> usageStyle(OrdelUsageToken kind, Style style) {
+        styles.put(kind, Objects.requireNonNull(style));
+        return this;
+    }
+
+    /**
+     * Includes permitted handler and switch permission labels in hover text.
+     *
+     * @return this builder
+     */
+    public OrdelBuilder<S> showPermissions() {
+        showPermissions = true;
         return this;
     }
 
@@ -128,7 +138,7 @@ public final class OrdelBuilder<C> {
      * @return this builder
      * @since 1.0.0
      */
-    public OrdelBuilder<C> language(Path value) {
+    public OrdelBuilder<S> language(Path value) {
         path = Objects.requireNonNull(value);
         return this;
     }
@@ -145,7 +155,7 @@ public final class OrdelBuilder<C> {
      * @throws IOException if reading or saving language data fails
      * @since 1.0.0
      */
-    public OrdelBuilder<C> defaults(InputStream stream) throws IOException {
+    public OrdelBuilder<S> defaults(InputStream stream) throws IOException {
         defaults = stream.readAllBytes();
         return this;
     }
@@ -153,14 +163,14 @@ public final class OrdelBuilder<C> {
     /**
      * Selects a literal dictionary key for a typed message.
      * {@snippet :
-     * builder.header(MessageType.INFO, "header.notice");
+     * builder.header(OrdelMessageType.INFO, "header.notice");
      * }
      * @param type message presentation type
      * @param key  message or dictionary key
      * @return this builder
      * @since 1.0.0
      */
-    public OrdelBuilder<C> header(MessageType type, String key) {
+    public OrdelBuilder<S> header(OrdelMessageType type, String key) {
         headers.put(type, Objects.requireNonNull(key));
         return this;
     }
@@ -168,13 +178,13 @@ public final class OrdelBuilder<C> {
     /**
      * Removes the automatic header for this type.
      * {@snippet :
-     * builder.disableHeader(MessageType.WARN);
+     * builder.disableHeader(OrdelMessageType.WARN);
      * }
      * @param type message presentation type
      * @return this builder
      * @since 1.0.0
      */
-    public OrdelBuilder<C> disableHeader(MessageType type) {
+    public OrdelBuilder<S> disableHeader(OrdelMessageType type) {
         headers.remove(type);
         return this;
     }
@@ -189,7 +199,7 @@ public final class OrdelBuilder<C> {
      * @throws IllegalArgumentException if size is outside 1?50
      * @since 1.0.0
      */
-    public OrdelBuilder<C> pageSize(int size) {
+    public OrdelBuilder<S> pageSize(int size) {
         if (size < 1 || size > 50) throw new IllegalArgumentException("Expected page size 1..50");
         pageSize = size;
         return this;
@@ -198,20 +208,19 @@ public final class OrdelBuilder<C> {
     /**
      * Loads language definitions and creates a new engine.
      * {@snippet :
-     * var engine = builder.senderAdapter(adapter).build();
+     * var engine = builder.build();
      * }
      * @return new command engine
      * @throws IOException if reading or saving language data fails
      * @since 1.0.0
      */
-    public Ordel<C> build() throws IOException {
+    public Ordel<S> build() throws IOException {
         var bytes = defaults;
         if (bytes == null) try (var stream = Objects.requireNonNull(Ordel.class.getResourceAsStream("lang.yml"))) {
             bytes = stream.readAllBytes();
         }
-        var senderAdapter = Objects.requireNonNull(adapter, "senderAdapter");
-        var messages = new CommandMessages<>(senderAdapter, path, bytes, headers, customize);
-        if (logger != null) CloudErrors.install(manager, senderAdapter, messages, logger);
-        return new Ordel<>(manager, senderAdapter, messages, pageSize, visible, pluginName, pluginVersion);
+        var messages = new OrdelMessages<>(adapter, path, bytes, headers, customize);
+        var help = new OrdelHelpRenderer.Settings(pageSize, pluginName, pluginVersion, styles, showPermissions);
+        return new Ordel<>(adapter, messages, visible, logger, help);
     }
 }

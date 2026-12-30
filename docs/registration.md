@@ -1,31 +1,26 @@
 # Registration
 
-Create one engine per Cloud manager. Supply a SenderAdapter when using the generic builder. The platform factories supply native adapters. Declare commands during the manager's registration lifecycle on its owning thread.
-
 ```java
-engine.command("tools").aliases("t").autoHelp().register(root -> {
-    root.command("status").aliases("st").build(builder -> builder.handler(context ->
-        engine.messages().info(context.sender(), "messages.ready")));
+var ordel = Ordel.builder(adapter).build();
+ordel.register("tools", root -> {
+    root.aliases("t").displayAs("t").autoHelp();
+    root.group("world", world -> {
+        world.aliases("w").autoHelp();
+        world.command("time").permission(OrdelPermission.any(
+            OrdelPermission.named("tools.manage"), OrdelPermission.named("custom.time")))
+            .required("ticks", IntegerArgumentType.integer(0, 23999))
+            .suggests((context, builder) -> builder.suggest(6000).buildFuture())
+            .executes(context -> IntegerArgumentType.getInteger(context, "ticks"));
+    });
 });
 ```
 
-Supply `messages.ready` in the default document. Use `group(name).configure(...)` for nested declarations. A group can also supply its own handler. Each build callback returns a Cloud builder and may add arguments, flags, preprocessors, permissions, custom suggestions or senderType restrictions.
+The callback configures a single mutable declaration. A successful registration freezes it. Names use lowercase ASCII letters, digits, underscores and hyphens and must start with a letter or digit. Duplicate root names, sibling aliases, argument names and automatic help collisions fail before publication. A group can execute and have children. Literal children take Brigadier precedence over positional arguments.
 
-Use `helpAlias()` to enable the h alias, or `bareHelp()` to bind the group's own literal to help. Bare help conflicts with a group handler. Use `hidden()` to suppress an entire declaration from help. Hidden commands retain their normal Cloud execution permissions.
+The default permission is the dot-separated canonical path. A string override changes the descendant prefix. An expression affects its own handler. The parent handler's permission does not gate children. Use `requires` or `senderType` for an inherited restriction. A sender adapter denies named permissions by default. Choose `OrdelPermission.ANYONE` explicitly for a public handler. Help has a separate `.help` permission. `bareHelp()` installs the same handler at the group and conflicts with an existing handler.
 
-Permissions default to the dot-separated canonical path including the root. A string permission sets the prefix for generated descendant permissions. A Cloud Permission object overrides only the executable command and preserves the inherited prefix for descendants. Auto-help uses the group prefix plus `.help`. Alias conflicts within a declaration fail before registration. Cloud can reject an extension callback or registration after earlier siblings have registered. Registration has no rollback. Register once per manager lifecycle.
+Append required parameters before optional ones. Use `OrdelArgument.of("size", IntegerArgumentType.integer(1), Integer.class).optional(5)` or `.dynamic(context -> 5)`. Read the same key with `size.get(context)`. Dynamic defaults run on each omitted read. With `optional(name, type)`, use the native context to detect omission. Kotlin callers can use the same Java SAM callbacks.
 
-## Register a nested command
+Boolean flags are native literals. Declare `flag("quiet").flag("force", OrdelPermission.named("admin.force"))` and read `OrdelCommand.hasFlag(context, "force")`. Write them after positional values, once each in declaration order. Omit any optional suffix before the first switch. Greedy strings must be terminal. Native suggestion providers attach to the preceding argument. Make providers safe on the host's completion thread.
 
-This example registers `/tools world time <ticks>` on Paper. Cloud parses the integer and narrows the sender before the handler runs. Register it with a coordinator that executes world mutations on the server thread.
-
-```java
-engine.command("tools").aliases("t").autoHelp().register(root ->
-    root.group("world").aliases("w").autoHelp().configure(world ->
-        world.command("time").argumentDescription("ticks", "arguments.ticks")
-            .build(b -> b.senderType(Player.class)
-                .required("ticks", IntegerParser.integerParser(0, 23999))
-                .handler(c -> c.sender().getWorld().setTime(c.<Integer>get("ticks"))))));
-```
-
-Both `/tools world time 6000` and `/t w time 6000` require `tools.world.time`. The help route has its own permission, `tools.world.help`.
+Use `ordel.engine().suggest(sender, "t world ")` for standalone completion. Install the native nodes for server execution. Registration is a lifecycle operation. Close host bindings before calling `engine.unregister("t")` and installing new declarations. Do not mutate registrations concurrently with dispatch.

@@ -8,11 +8,15 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: |
+            21
+            25
       - uses: gradle/actions/setup-gradle@v4
       - run: bash gradlew clean test check build javadoc generatePomFileForMavenPublication generateMetadataFileForMavenPublication
       - shell: pwsh
         run: ./fabric/verify-artifact.ps1
+      - shell: pwsh
+        run: ./verification/verify-distributions.ps1
       - run: bash gradlew -p verification/consumer stageArtifacts
       - run: bash gradlew -p verification/consumer run verifyFabric
       - run: bash gradlew -p verification/consumer -PpomOnly run verifyFabric

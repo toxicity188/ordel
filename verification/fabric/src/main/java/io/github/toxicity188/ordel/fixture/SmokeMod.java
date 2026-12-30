@@ -7,29 +7,33 @@
 
 package io.github.toxicity188.ordel.fixture;
 
-import io.github.toxicity188.ordel.fabric.FabricOrdel;
+import io.github.toxicity188.ordel.engine.OrdelPermission;
+import io.github.toxicity188.ordel.fabric.OrdelFabric;
 import net.fabricmc.api.ModInitializer;
-import org.incendo.cloud.execution.ExecutionCoordinator;
-import org.incendo.cloud.permission.Permission;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.network.chat.Component;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 
-/**
- * Registers a single console-capable command through the separately installed library mod.
- * @since 1.0.0
- */
+/** Commands used by the isolated dedicated server check. */
 public final class SmokeMod implements ModInitializer {
-    /**
-     * {@inheritDoc}
-     * @since 1.0.0
-     */
     @Override
     public void onInitialize() {
         try {
-            var engine = FabricOrdel.create(ExecutionCoordinator.simpleCoordinator()).build();
-            engine.command("ordelsmoke").register(root -> root.permission(Permission.empty()).build(builder ->
-                builder.handler(context -> engine.messages().send("help.header", context.sender(),
-                    io.github.toxicity188.lexel.context.Context.builder().put("name", "Ordel smoke OK").build()))));
+            var ordel = OrdelFabric.builder().build();
+            ordel.register("ordelsmoke", root -> {
+                root.permission(OrdelPermission.ANYONE).autoHelp().executes(context -> {
+                    context.getSource().sendSuccess(() -> Component.literal("Ordel smoke OK"), false);
+                    return 1;
+                });
+                root.command("play").required("amount", IntegerArgument.integer(1)).executes(context -> {
+                    int amount = IntegerArgument.getInteger(context, "amount");
+                    context.getSource().sendSuccess(() -> Component.literal("Ordel smoke OK " + amount), false);
+                    return 1;
+                });
+            });
+            OrdelFabric.register(ordel);
         } catch (IOException error) {
             throw new UncheckedIOException(error);
         }

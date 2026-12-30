@@ -22,9 +22,13 @@
             <option value="$PROJECT_DIR$/buildSrc" />
             <option value="$PROJECT_DIR$/bukkit" />
             <option value="$PROJECT_DIR$/core" />
+            <option value="$PROJECT_DIR$/engine" />
             <option value="$PROJECT_DIR$/fabric" />
+            <option value="$PROJECT_DIR$/paper" />
             <option value="$PROJECT_DIR$/test-plugin" />
             <option value="$PROJECT_DIR$/velocity" />
+            <option value="$PROJECT_DIR$/verification/paper" />
+            <option value="$PROJECT_DIR$/verification/velocity" />
           </set>
         </option>
         <option name="resolveExternalAnnotations" value="true" />

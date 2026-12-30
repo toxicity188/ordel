@@ -1,29 +1,32 @@
-# Paper fixture
+# Spigot and Paper integration fixtures
 
-Use JDK 25. Build with `./gradlew :test-plugin:build`. The runnable artifact is `test-plugin/build/libs/test-plugin-1.0.0-all.jar`. Resource Factory generates paper-plugin.yml. Run `./gradlew :test-plugin:runServer` to launch Paper 26.3 on loopback in test-plugin/run. Review the Minecraft EULA and manually accept it in that directory if you agree. Stop the running server with the console stop command.
+Build both with `./gradlew :test-plugin:build :paper-test-plugin:build`. The fixtures share declarations, language data and a standard plugin.yml. Install exactly one JAR.
 
-| Command | Sender and effect |
-| --- | --- |
-| /ot help [page] | List visible children |
-| /ot heal | Restore the executing player's health and food |
-| /ot world time 6000 | Set time in the executing player's world |
-| /ot give PLAYER stone 4 | Deliver up to four stone to an online player's inventory |
-| /ot reload | Reload the language document |
+- Spigot uses `test-plugin/build/libs/test-plugin-2.0.0-all.jar` and an isolated BukkitAudiences platform.
+- Paper uses `verification/paper/build/libs/paper-test-plugin-2.0.0-all.jar` and the native command lifecycle. It loads the host Adventure implementation.
 
-Reload uses RAW delivery for the console and INFO delivery for players.
+Use `./gradlew :test-plugin:runServer -PpaperVersion=1.21.4` or omit the property for 26.4.1. The run-paper plugin uses its shared server cache and a per-version `test-plugin/run/<version>` directory. Install JDK 21 and 25 to run both families. Set `server-ip=127.0.0.1` and retain online authentication. On first use, read the Minecraft EULA and accept it manually only if you agree.
 
-Grant only the required permission, e.g. ordeltest.heal, ordeltest.world.time, ordeltest.give or ordeltest.reload. Help uses ordeltest.help or ordeltest.world.help. Test with both an operator and a player without permissions. Check that a hidden command disappears from help. Run reload from console and verify player-only commands are rejected there.
+For Spigot, download a JAR from [GetBukkit](https://getbukkit.org/download/spigot). Verify the SHA-256 against its [version listing](https://getbukkit.org/api/jars). Use a fresh server directory. Copy the Spigot plugin to `plugins/` and run `java -jar spigot-<version>.jar nogui` with the appropriate Java version. Keep worlds and configurations separate between releases.
 
-In a client, hover each argument, click a row, inspect the suggested prefix and confirm the game actions. Switch to Korean and repeat. Change header.info in plugins/OrdelTest/lang.yml and reload. Confirm result messages change and help stays raw. Break a template, try reload, and confirm the previous messages still work. Build and JVM tests alone do not exercise these client interactions.
+## Console checks
 
-## Console smoke test
+- `ot help` shows accessible commands. `ot world help` omits player-only time controls.
+- `ot give` and `ot give foo bar nope` each produce a single ERROR header with the same Usage as help.
+- `ot heal` denies a console sender with a generic error and an accessible help link.
+- `ot rl` reloads language data and sends the raw success message. Finish with `stop`.
 
-```text
-ordeltest help
-ot help search reload
-ot reload
-ot give NobodyOnline stone 4
-stop
-```
+## In-game checks
 
-With the bundled English defaults, the search result includes the reload command and the reload response reads `Done.`. If NobodyOnline is offline, give reports a parser error and delivers no items. To verify successful delivery, repeat with a connected player's name and check the inventory before and after.
+All fixture permissions default to operators. Grant individual nodes to test changes.
+
+| Command | Permission | Check |
+| --- | --- | --- |
+| `/ot help` | `ordeltest.help` | Literal suggestions, hover text and visible rows |
+| `/ot world help` | `ordeltest.world.help` | Nested help and player restriction |
+| `/ot world time 6000` | `ordeltest.world.time` | Suggested ticks and actual time, bounded to 0 through 23999 |
+| `/ot heal` | `ordeltest.heal` | Restore health and food |
+| `/ot give Alex diamond 3` | `ordeltest.give` | Deliver items to an online player, bounded to 1 through 64 |
+| `/ot reload` | `ordeltest.reload` | Change a translation, reload and verify the new message |
+
+Switch between Korean and English. Check click suggestions, argument hovers, player visibility and inventory overflow. Remove a permission, refresh the player command tree and repeat help and execution. Use a small page size to exercise the previous and next controls. Verify malformed YAML leaves the active messages intact.

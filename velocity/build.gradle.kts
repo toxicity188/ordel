@@ -1,8 +1,9 @@
 plugins { id("ordel.library") }
 dependencies {
-    api(project(":core"))
-    api(libs.cloud.velocity)
-    compileOnly(libs.velocity)
+    api(project(":core")) {
+        exclude(group = "com.mojang", module = "brigadier")
+    }
+    compileOnlyApi(libs.velocity)
     testImplementation(libs.velocity)
     testImplementation(libs.mockito)
 }

@@ -7,54 +7,250 @@
 
 package io.github.toxicity188.ordel;
 
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import io.github.toxicity188.lexel.context.Context;
-import io.github.toxicity188.ordel.message.MessageType;
-import io.github.toxicity188.ordel.sender.SenderAdapter;
+import io.github.toxicity188.ordel.engine.OrdelArgument;
+import io.github.toxicity188.ordel.engine.OrdelCommand;
+import io.github.toxicity188.ordel.engine.OrdelPermission;
+import io.github.toxicity188.ordel.help.OrdelUsageToken;
+import io.github.toxicity188.ordel.message.OrdelMessageType;
+import io.github.toxicity188.ordel.sender.OrdelSenderAdapter;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
-import org.incendo.cloud.CommandManager;
-import org.incendo.cloud.execution.ExecutionCoordinator;
-import org.incendo.cloud.internal.CommandRegistrationHandler;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.Style;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
-import java.nio.file.*;
-import java.util.Locale;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 @org.jetbrains.annotations.NotNullByDefault
 class OrdelTest {
-    @Test
-    void bareGroupHelpUsesConfiguredPageSize() throws Exception {
-        var engine = Ordel.builder(manager).senderAdapter(adapter).pageSize(1)
-            .lexel(builder -> builder.dictionary(d -> d.put("app.name", "Tools"))).build();
-        engine.command("tools").bareHelp().register(root -> {
-            root.command("first").build(b -> b.handler(c -> fail()));
-            root.command("second").build(b -> b.handler(c -> fail()));
-        });
-        manager.commandExecutor().executeCommand("console", "tools").get(2, TimeUnit.SECONDS);
-        assertEquals(2, engine.help().render("console", "tools", 1).pages());
+    private final List<Component> output = new ArrayList<>();
+    private final Set<String> denied = new HashSet<>();
+    private final OrdelSenderAdapter<String> adapter = new OrdelSenderAdapter<>() {
+        public Audience audience(String sender) {
+            return new Audience() {
+                @Override
+                public void sendMessage(Component message) {
+                    output.add(message);
+                }
+            };
+        }
+
+        public Locale locale(String sender) { return sender.equals("ko") ? Locale.KOREA : Locale.ENGLISH; }
+        public boolean isPlayer(String sender) { return sender.equals("player"); }
+        public boolean hasPermission(String sender, String permission) { return !denied.contains(permission); }
+    };
+
+    private static Stream<Component> components(Component component) {
+        return Stream.concat(Stream.of(component), component.children().stream().flatMap(OrdelTest::components));
+    }
+
+    private static String flatten(Component component) {
+        return components(component).filter(TextComponent.class::isInstance).map(TextComponent.class::cast)
+            .map(TextComponent::content).collect(java.util.stream.Collectors.joining());
+    }
+
+    private static boolean hasHover(Component component) {
+        return components(component).anyMatch(c -> c.hoverEvent() != null);
+    }
+
+    private static boolean click(Component component, String value) {
+        return components(component).anyMatch(c -> Objects.equals(c.clickEvent(), ClickEvent.suggestCommand(value)));
     }
 
     @Test
-    void preservesCallerHandlersUnlessExplicitlyInstalled() throws Exception {
-        var calls = new AtomicInteger();
-        manager.exceptionController().registerHandler(org.incendo.cloud.exception.CommandExecutionException.class,
-            ctx -> calls.incrementAndGet());
-        var engine = Ordel.builder(manager).senderAdapter(adapter).build();
-        engine.command("broken").register(root -> root.build(b -> b.handler(c -> { throw new IllegalStateException("fixture"); })));
-        manager.commandExecutor().executeCommand("console", "broken").handle((result, error) -> null).get(2, TimeUnit.SECONDS);
-        assertEquals(1, calls.get());
-        Ordel.builder(manager).senderAdapter(adapter).exceptionHandlers(error -> calls.addAndGet(10)).build();
-        manager.commandExecutor().executeCommand("console", "broken").handle((result, error) -> null).get(2, TimeUnit.SECONDS);
-        assertEquals(11, calls.get());
-        manager.exceptionController().registerHandler(org.incendo.cloud.exception.CommandExecutionException.class,
-            ctx -> calls.addAndGet(100));
-        manager.commandExecutor().executeCommand("console", "broken").handle((result, error) -> null).get(2, TimeUnit.SECONDS);
-        assertEquals(111, calls.get());
+    void nativeDispatcherHandlesMissingAndInvalidArgumentsBeforeHandler() throws Exception {
+        var ordel = Ordel.builder(adapter).showPermissions().usageStyle(OrdelUsageToken.REQUIRED, Style.style(NamedTextColor.BLUE))
+            .helpFilter((source, route) -> !route.name().equals("filtered")).build();
+        var dispatcher = new CommandDispatcher<String>();
+        ordel.register("test", root -> {
+            root.aliases("t").autoHelp();
+            root.command("play").permission("custom.play").required("amount", IntegerArgumentType.integer(1))
+                .flag("secret", OrdelPermission.named("private.flag")).executes(context -> fail());
+            root.command("playtest").hidden().executes(context -> 9);
+            root.command("filtered").required("x", StringArgumentType.word()).executes(context -> fail());
+        });
+        denied.add("private.flag");
+        ordel.engine().rootNodes().forEach(dispatcher.getRoot()::addChild);
+        var usage = ordel.help().usage("console", "test play").orElseThrow();
+        assertTrue(click(usage, "/test play "));
+        assertTrue(components(usage).anyMatch(c -> NamedTextColor.BLUE.equals(c.color()) && c.hoverEvent() != null));
+        assertTrue(components(usage).anyMatch(component -> {
+            var hover = component.hoverEvent();
+            return hover != null && hover.value() instanceof Component text && flatten(text).contains("custom.play");
+        }));
+        for (var input : List.of("t play", "t play bad", "test play 0", "t play 1 extra")) {
+            output.clear();
+            assertEquals(0, dispatcher.execute(input, "console"));
+            assertEquals(1, output.size());
+            assertEquals("[!] Usage: /test play <amount>", flatten(output.getFirst()));
+            assertTrue(components(output.getFirst()).anyMatch(usage::equals));
+        }
+        output.clear();
+        assertEquals(9, dispatcher.execute("t playtest", "console"));
+        dispatcher.execute("t playtest invalid", "console");
+        dispatcher.execute("t filtered", "console");
+        dispatcher.execute("t", "console");
+        assertEquals(3, output.size());
+        for (var error : output) {
+            assertEquals("[!] Invalid command. /test help", flatten(error));
+            assertTrue(click(error, "/test help"));
+        }
+        denied.add("custom.play");
+        denied.add("test.help");
+        output.clear();
+        assertEquals(0, ordel.engine().execute("ko", "/t play 2"));
+        assertEquals("[!] 잘못된 명령입니다. ", flatten(output.getFirst()));
+        assertTrue(ordel.help().usage("console", "t play").isEmpty());
+        assertTrue(ordel.engine().suggest("console", "t ").join().getList().isEmpty());
+    }
+
+    @Test
+    void executionFailureIsLoggedOnceAndLanguageFailuresFallBack(@TempDir Path directory) throws Exception {
+        var logs = new ArrayList<Throwable>();
+        var file = directory.resolve("lang.yml");
+        var ordel = Ordel.builder(adapter).language(file).errorLogger(logs::add).build();
+        var cause = new IllegalStateException("sensitive");
+        ordel.register("t", root -> root.command("play").required("id", StringArgumentType.word())
+            .executes(context -> { throw cause; }));
+        Files.writeString(file, Files.readString(file).replace("  syntax:", "  unused:").replace("  execution:", "  other:"));
+        ordel.reloadLanguage();
+        ordel.engine().execute("console", "t play");
+        assertEquals("[!] Usage: /t play <id>", flatten(output.getFirst()));
+        ordel.engine().execute("console", "t play x");
+        assertEquals(List.of(cause), logs);
+        assertEquals(2, output.size());
+        assertEquals("[!] Command failed.", flatten(output.getLast()));
+        Files.writeString(file, Files.readString(file).replace("  unused:", "  syntax:").replace("[context:syntax]", "[context:syntax"));
+        assertThrows(RuntimeException.class, ordel::reloadLanguage);
+        ordel.engine().execute("console", "t play");
+        assertEquals("[!] Usage: /t play <id>", flatten(output.getLast()));
+    }
+
+    @Test
+    void invalidTranslationCannotRemoveUsageOrTriggerRepeatedDelivery(@TempDir Path directory) throws Exception {
+        var file = directory.resolve("lang.yml");
+        var logs = new ArrayList<Throwable>();
+        var ordel = Ordel.builder(adapter).language(file).errorLogger(logs::add)
+            .lexel(builder -> builder.registerPlaceholder("broken", key -> (recipient, context) -> {
+                throw new IllegalStateException("private rendering failure");
+            })).build();
+        ordel.register("test", root -> root.aliases("t").displayAs("t").command("play")
+            .required("id", StringArgumentType.word()).executes(context -> fail()));
+        var yaml = Files.readString(file);
+        for (var value : List.of("<syntax>", "[broken:test]")) {
+            Files.writeString(file, yaml.replace("<red>Usage:</red> [context:syntax]", value));
+            ordel.reloadLanguage();
+            output.clear();
+            ordel.engine().execute("console", "test play");
+            assertEquals(1, output.size());
+            assertEquals("[!] Usage: /t play <id>", flatten(output.getFirst()));
+        }
+        assertFalse(logs.isEmpty());
+    }
+
+    @Test
+    void searchPreservesQuotedFullPathsAndFiltersBeforePagination() throws Exception {
+        var ordel = Ordel.builder(adapter).pageSize(1).build();
+        ordel.register("test", root -> root.group("audio", group -> {
+            group.aliases("a");
+            for (var name : List.of("play", "player")) group.command(name).executes(c -> 1);
+            group.command("playtest").hidden().executes(c -> 1);
+        }).autoHelp().aliases("t"));
+        var first = ordel.help().search("console", "t", "audio play", 1);
+        assertEquals(2, first.pages());
+        assertTrue(click(first.lines().get(1), "/t audio play"));
+        assertTrue(click(first.lines().getLast(), "/t help search \"audio play\" 2"));
+        assertEquals(1, ordel.engine().execute("console", "t help search \"audio play\" 2"));
+        assertTrue(flatten(output.get(1)).contains("player"));
+        assertTrue(click(output.getLast(), "/test help search \"audio play\" 1"));
+        assertTrue(click(ordel.help().usage("console", "t a play").orElseThrow(), "/t a play"));
+        assertEquals("검색 결과가 없습니다.", flatten(ordel.help().search("ko", "t", "none", 32).lines().get(1)));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,1", "1,1", "5,1", "10,2"})
+    void paginationAfterVisibility(int count, int expected) throws Exception {
+        var ordel = Ordel.builder(adapter).build();
+        ordel.register("sample", root -> {
+            root.command("secret").hidden().executes(c -> fail());
+            root.command("restricted").requires(adapter::isPlayer).executes(c -> fail());
+            for (int i = 0; i < count; i++) root.command("item" + i).executes(c -> fail());
+        });
+        var page = ordel.help().render("console", "sample", Integer.MAX_VALUE);
+        assertEquals(expected, page.page());
+        assertEquals(expected, page.pages());
+        assertEquals(2 + Math.clamp(count, 1, 5), page.lines().size());
+    }
+
+    @Test
+    void dynamicPermissionsFlagsAndDefaultsStayOutOfHelp() throws Exception {
+        var defaults = new AtomicInteger();
+        var suggestions = new AtomicInteger();
+        var ordel = Ordel.builder(adapter).build();
+        var amount = OrdelArgument.of("amount", IntegerArgumentType.integer(1, 10), Integer.class).dynamic(c -> defaults.incrementAndGet());
+        ordel.register("sample", root -> {
+            root.bareHelp().aliases("s");
+            var group = root.command("world").aliases("w").executes(c -> 23);
+            group.command("run").permission(OrdelPermission.all(OrdelPermission.named("a"),
+                OrdelPermission.any(OrdelPermission.named("b"), OrdelPermission.named("c"))))
+                .argument(amount).suggests((context, builder) -> {
+                    suggestions.incrementAndGet();
+                    return builder.suggest(7).buildFuture();
+                }).flag("fast").flag("force", OrdelPermission.named("override"))
+                .executes(c -> amount.get(c) + (OrdelCommand.hasFlag(c, "force") ? 10 : 0));
+        });
+        var engine = ordel.engine();
+        assertEquals(1, engine.execute("player", "s"));
+        assertEquals(23, engine.execute("player", "s w"));
+        assertTrue(hasHover(ordel.help().render("player", "s w", 1).lines().get(1)));
+        assertEquals(0, defaults.get());
+        assertEquals(0, suggestions.get());
+        denied.add("override");
+        var completions = engine.suggest("player", "s w run ").join().getList().stream().map(com.mojang.brigadier.suggestion.Suggestion::getText).toList();
+        assertEquals(Set.of("--fast", "7"), new HashSet<>(completions));
+        assertEquals(1, suggestions.get());
+        assertEquals(0, engine.execute("player", "s w run --force"));
+        assertEquals(1, engine.execute("player", "s w run --fast"));
+        denied.clear();
+        assertEquals(17, engine.execute("player", "s w run 7 --fast --force"));
+        assertEquals(0, engine.execute("player", "s w run --fast --fast"));
+        assertEquals(1, defaults.get());
+        denied.addAll(Set.of("b", "c"));
+        assertEquals(0, engine.execute("player", "s w run 7"));
+        assertTrue(engine.suggest("player", "s w ").join().getList().isEmpty());
+        assertTrue(ordel.help().usage("player", "s w run").isEmpty());
+    }
+
+    @Test
+    void registrationRejectsConflictsWithoutPublishingPartialTrees() throws Exception {
+        var ordel = Ordel.builder(adapter).build();
+        var registered = ordel.register("test", r -> r.aliases("t").executes(c -> 1));
+        assertThrows(IllegalStateException.class, () -> registered.aliases("new"));
+        assertThrows(IllegalArgumentException.class, () -> ordel.register("other", r -> r.aliases("t").executes(c -> 1)));
+        assertThrows(IllegalArgumentException.class, () -> ordel.register("foo", r -> r.autoHelp().command("help").executes(c -> 1)));
+        assertThrows(IllegalArgumentException.class, () -> ordel.register("bad", r -> r.optional("x", StringArgumentType.word())
+            .required("y", StringArgumentType.word()).executes(c -> 1)));
+        assertEquals(2, ordel.engine().rootNodes().size());
+        assertTrue(ordel.engine().unregister("t"));
+        assertTrue(ordel.engine().rootNodes().isEmpty());
+        ordel.register("test", r -> r.executes(c -> 2));
+        assertEquals(2, ordel.engine().execute("console", "test"));
     }
 
     @Test
@@ -64,80 +260,30 @@ class OrdelTest {
             defaults = new String(java.util.Objects.requireNonNull(input).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
                 .replace("messages: {}", "messages:\n  result: '[context:body]<newline>Second line'");
         }
-        var engine = Ordel.builder(manager).senderAdapter(adapter).disableHeader(MessageType.WARN)
+        var engine = Ordel.builder(adapter).disableHeader(OrdelMessageType.WARN)
             .defaults(new java.io.ByteArrayInputStream(defaults.getBytes(java.nio.charset.StandardCharsets.UTF_8))).build();
         var body = Component.text("action").hoverEvent(Component.text("hint"))
             .clickEvent(net.kyori.adventure.text.event.ClickEvent.suggestCommand("/test"));
         var context = Context.builder().put("body", body).build();
-        var typed = engine.messages().render(MessageType.INFO, "messages.result", "console", context);
+        var typed = engine.messages().render(OrdelMessageType.INFO, "messages.result", "console", context);
         var raw = engine.messages().render("messages.result", "console", context);
         assertEquals(1, flatten(typed).chars().filter(ch -> ch == '!').count());
         assertEquals(raw, typed.children().getLast());
         assertTrue(hasHover(raw));
-        assertEquals(raw, engine.messages().render(MessageType.WARN, "messages.result", "console", context));
-    }
-    @Test
-    void invalidSenderSyntaxAndPermissionUseOuterHeaderOnly() throws Exception {
-        var output = new java.util.ArrayList<Component>();
-        var manager = new CommandManager<CharSequence>(ExecutionCoordinator.simpleCoordinator(),
-            CommandRegistrationHandler.nullCommandRegistrationHandler()) {
-            @Override public boolean hasPermission(CharSequence sender, String permission) { return !permission.endsWith("private"); }
-        };
-        var engine = Ordel.builder(manager).senderAdapter(new SenderAdapter<>() {
-            public Audience audience(CharSequence sender) { return new Audience() {
-                @Override public void sendMessage(Component message) { output.add(message); }
-            }; }
-            public Locale locale(CharSequence sender) { return Locale.KOREA; }
-            public boolean isPlayer(CharSequence sender) { return false; }
-        }).exceptionHandlers(org.junit.jupiter.api.Assertions::fail).build();
-        engine.command("sample").register(root -> {
-            root.command("private").build(b -> b.handler(c -> fail()));
-            root.command("typed").build(b -> b.senderType(StringBuilder.class).handler(c -> fail()));
-            root.command("number").build(b -> b.required("id", org.incendo.cloud.parser.standard.IntegerParser.integerParser()).handler(c -> fail()));
-        });
-        assertEquals(3, engine.help().render("console", "sample", 1).lines().size());
-        for (String input : java.util.List.of("sample private", "sample typed", "sample number")) {
-            output.clear();
-            manager.commandExecutor().executeCommand("console", input).handle((v, e) -> null).get(2, TimeUnit.SECONDS);
-            assertEquals(1, output.size(), input);
-            var text = flatten(output.getFirst());
-            assertEquals(1, text.chars().filter(ch -> ch == '!').count(), input);
-            assertFalse(text.contains("private"), input);
-        }
-    }
-    @Test
-    void rawFlagAndSuggestionProviderRemainCloudOwned() throws Exception {
-        var engine = Ordel.builder(manager).senderAdapter(adapter).build();
-        var calls = new AtomicInteger();
-        var executed = new java.util.concurrent.atomic.AtomicBoolean();
-        var flag = manager.flagBuilder("verbose").withAliases("v").build();
-        engine.command("lookup").register(root -> root.build(b -> b
-            .required("name", org.incendo.cloud.parser.standard.StringParser.stringParser(),
-                org.incendo.cloud.suggestion.SuggestionProvider.blockingStrings((context, input) -> {
-                    calls.incrementAndGet();
-                    return java.util.List.of("stone");
-                }))
-            .flag(flag).handler(c -> executed.set(c.flags().contains(flag)))));
-        String row = flatten(engine.help().render("console", "lookup", 1).lines().get(1));
-        assertTrue(row.contains("--verbose"));
-        assertEquals(0, calls.get());
-        manager.suggestionFactory().suggest("console", "lookup ").get(2, TimeUnit.SECONDS);
-        assertTrue(calls.get() > 0);
-        manager.commandExecutor().executeCommand("console", "lookup stone --verbose").get(2, TimeUnit.SECONDS);
-        assertTrue(executed.get());
+        assertEquals(raw, engine.messages().render(OrdelMessageType.WARN, "messages.result", "console", context));
     }
     @Test
     void versionUpdatePreservesUserTextAndAddsDefaults(@TempDir Path directory) throws Exception {
         var path = directory.resolve("lang.yml");
-        var original = Ordel.builder(manager).senderAdapter(adapter).language(path).build();
+        var original = Ordel.builder(adapter).language(path).build();
         String bundled = Files.readString(path);
         Files.writeString(path, bundled.replace("Command failed.", "Custom text."));
-        var updated = bundled.replace("config-version: 1", "config-version: 2")
+        var updated = bundled.replace("config-version: 2", "config-version: 3")
             .replace("messages: {}", "messages:\n  # Added in version two\n  new-key: New message.");
         var stream = new java.io.ByteArrayInputStream(updated.getBytes(java.nio.charset.StandardCharsets.UTF_8)) {
             @Override public void close() { fail("Caller owns this stream"); }
         };
-        var second = Ordel.builder(manager).senderAdapter(adapter).language(path).defaults(stream).build();
+        var second = Ordel.builder(adapter).language(path).defaults(stream).build();
         assertTrue(flatten(second.messages().render("errors.execution", "console")).contains("Custom text."));
         assertEquals("New message.", flatten(second.messages().render("messages.new-key", "console")));
         assertTrue(Files.readString(path).contains("Added in version two"));
@@ -148,37 +294,16 @@ class OrdelTest {
         assertEquals("New message.", flatten(second.messages().render("messages.new-key", "console")));
     }
     @Test
-    void externalScopeCompoundPermissionsAndSearch() throws Exception {
-        var permission = org.incendo.cloud.permission.Permission.allOf(
-            org.incendo.cloud.permission.Permission.of("read"), org.incendo.cloud.permission.Permission.of("root.private"));
-        var engine = Ordel.builder(manager).senderAdapter(adapter).build();
-        engine.command("root").helpAlias().register(root -> {
-            root.command("open").aliases("visible").build(b -> b.handler(c -> {}));
-            root.command("restricted").permission(permission).build(b -> b.handler(c -> fail()));
-            root.group("internal").command("secret").hidden().build(b -> b.handler(c -> fail()));
-        });
-        var outside = manager.commandBuilder("external").handler(c -> {}).build();
-        manager.command(outside);
-        assertEquals(2, engine.help().render("console", "external", 1).lines().size());
-        engine.help().include(outside);
-        assertEquals(3, engine.help().render("console", "external", 1).lines().size());
-        assertEquals(3, engine.help().render("console", "root", 1).lines().size());
-        assertEquals(2, engine.help().search("console", "root", "restricted", 1).lines().size());
-        assertEquals(3, engine.help().search("console", "root", "visible", 1).lines().size());
-        manager.commandExecutor().executeCommand("console", "root h search visible").get(2, TimeUnit.SECONDS);
-    }
-
-    @Test
     void concurrentReloadPreservesRenderingSession(@TempDir Path directory) throws Exception {
         var path = directory.resolve("lang.yml");
-        var engine = Ordel.builder(manager).senderAdapter(adapter).language(path).build();
+        var engine = Ordel.builder(adapter).language(path).build();
         var old = engine.messages().session("console");
-        var expected = old.render(MessageType.ERROR, "errors.execution", Context.empty());
+        var expected = old.render(OrdelMessageType.ERROR, "errors.execution", Context.empty());
         var latch = new java.util.concurrent.CountDownLatch(1);
         var result = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
             try { assertTrue(latch.await(4, TimeUnit.SECONDS)); }
             catch (InterruptedException e) { throw new AssertionError(e); }
-            return old.render(MessageType.ERROR, "errors.execution", Context.empty());
+            return old.render(OrdelMessageType.ERROR, "errors.execution", Context.empty());
         });
         try {
             Files.writeString(path, Files.readString(path).replace("Command failed.", "After reload.")
@@ -186,167 +311,12 @@ class OrdelTest {
             engine.reloadLanguage();
         } finally { latch.countDown(); }
         assertEquals(expected, result.get(5, TimeUnit.SECONDS));
-        assertNotEquals(expected, engine.messages().render(MessageType.ERROR, "errors.execution", "console"));
+        assertNotEquals(expected, engine.messages().render(OrdelMessageType.ERROR, "errors.execution", "console"));
     }
-    @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.CsvSource({"0,1", "1,1", "5,1", "10,2"})
-    void paginationAfterVisibility(int count, int expected) throws Exception {
-        var engine = Ordel.builder(manager).senderAdapter(adapter).build();
-        engine.command("sample").register(root -> {
-            root.command("secret").hidden().build(b -> b.handler(c -> fail()));
-            root.command("restricted").build(b -> b.permission("sample.private").handler(c -> fail()));
-            for (int i = 0; i < count; i++) root.command("item" + i).build(b -> b.handler(c -> fail()));
-        });
-        var page = engine.help().render("console", "sample", Integer.MAX_VALUE);
-        assertEquals(expected, page.page());
-        assertEquals(expected, page.pages());
-        assertEquals(2 + Math.min(count, 5), page.lines().size());
-    }
-
-    @Test
-    void argumentsKeepHoverAndStopSuggestionAtVariable() throws Exception {
-        var engine = Ordel.builder(manager).senderAdapter(adapter).build();
-        var calls = new AtomicInteger();
-        engine.command("run").register(root -> root.command("task").build(b -> b
-            .required("id", org.incendo.cloud.parser.standard.IntegerParser.integerParser())
-            .literal("end").optional("value", org.incendo.cloud.parser.standard.IntegerParser.integerParser(),
-                org.incendo.cloud.component.DefaultValue.dynamic(c -> calls.incrementAndGet()))
-            .handler(c -> calls.incrementAndGet())));
-        var row = engine.help().render("console", "run", 1).lines().get(1);
-        assertEquals(net.kyori.adventure.text.event.ClickEvent.suggestCommand("/run task "), row.clickEvent());
-        assertTrue(hasHover(row));
-        assertEquals(0, calls.get());
-    }
-
-    private static boolean hasHover(Component component) {
-        return component.hoverEvent() != null || component.children().stream().anyMatch(OrdelTest::hasHover);
-    }
-
-    @Test
-    void customParserCaptionIsLocalizedInsideOneErrorHeader(@TempDir Path directory) throws Exception {
-        var path = directory.resolve("lang.yml");
-        var output = new java.util.ArrayList<Component>();
-        var engine = Ordel.builder(manager).senderAdapter(new SenderAdapter<>() {
-            public Audience audience(String sender) {
-                return new Audience() {
-                    @Override
-                    public void sendMessage(Component message) {
-                        output.add(message);
-                    }
-                };
-            }
-
-            public Locale locale(String sender) {
-                return Locale.KOREA;
-            }
-
-            public boolean isPlayer(String sender) {
-                return false;
-            }
-        }).language(path).exceptionHandlers(org.junit.jupiter.api.Assertions::fail).build();
-        Files.writeString(path, Files.readString(path).replace("captions:", "captions:\n  custom.input: 'Marker [context:input]'"));
-        engine.reloadLanguage();
-        var caption = org.incendo.cloud.caption.Caption.of("custom.input");
-        manager.captionRegistry().registerProvider((key, sender) -> key.equals(caption) ? "Original {input}" : null);
-        var parser = org.incendo.cloud.parser.ParserDescriptor.<String, String>of((context, input) ->
-            org.incendo.cloud.parser.ArgumentParseResult.failure(new org.incendo.cloud.exception.parsing.ParserException(
-                OrdelTest.class, context, caption, org.incendo.cloud.caption.CaptionVariable.of("input", input.readString())) {
-            }), String.class);
-        engine.command("sample").register(root -> root.build(b -> b.required("value", parser).handler(c -> fail())));
-        manager.commandExecutor().executeCommand("console", "sample <red>literal").handle((value, ex) -> null).get(2, TimeUnit.SECONDS);
-        assertEquals(1, output.size());
-        assertTrue(flatten(output.getFirst()).contains("Marker <red>literal"));
-        assertEquals(1, flatten(output.getFirst()).chars().filter(ch -> ch == '!').count());
-    }
-
-    private static String flatten(Component component) {
-        var text = new StringBuilder(component instanceof net.kyori.adventure.text.TextComponent value ? value.content() : "");
-        component.children().forEach(child -> text.append(flatten(child)));
-        return text.toString();
-    }
-
-    @Test
-    void executionFailureIsLoggedAndDeliveredOnce() throws Exception {
-        var output = new java.util.ArrayList<Component>();
-        var cause = new IllegalStateException("private test detail");
-        var logged = new java.util.concurrent.atomic.AtomicReference<@org.jetbrains.annotations.Nullable Throwable>();
-        var engine = Ordel.builder(manager).senderAdapter(new SenderAdapter<>() {
-            public Audience audience(String sender) {
-                return new Audience() {
-                    @Override
-                    public void sendMessage(Component message) {
-                        output.add(message);
-                    }
-                };
-            }
-
-            public Locale locale(String sender) {
-                return Locale.KOREA;
-            }
-
-            public boolean isPlayer(String sender) {
-                return false;
-            }
-        }).exceptionHandlers(logged::set).build();
-        engine.command("sample").register(root -> root.build(b -> b.handler(c -> {
-            throw cause;
-        })));
-        manager.commandExecutor().executeCommand("console", "sample").handle((result, ex) -> null).get(2, TimeUnit.SECONDS);
-        assertSame(cause, logged.get());
-        assertEquals(java.util.List.of(engine.messages().render(MessageType.ERROR, "errors.execution", "console")), output);
-    }
-
-    final CommandManager<String> manager = new CommandManager<>(ExecutionCoordinator.simpleCoordinator(),
-        CommandRegistrationHandler.nullCommandRegistrationHandler()) {
-        @Override
-        public boolean hasPermission(String sender, String permission) {
-            return !permission.endsWith("private");
-        }
-    };
-    final SenderAdapter<String> adapter = new SenderAdapter<>() {
-        public Audience audience(String sender) {
-            return Audience.empty();
-        }
-
-        public @org.jetbrains.annotations.Nullable Locale locale(String sender) {
-            return null;
-        }
-
-        public boolean isPlayer(String sender) {
-            return false;
-        }
-    };
-
-    @Test
-    void nestedAliasExecutionAndVisiblePages() throws Exception {
-        var engine = Ordel.builder(manager).senderAdapter(adapter).build();
-        var count = new AtomicInteger();
-        engine.command("root").aliases("r").autoHelp().register(root -> {
-            var group = root.group("group").aliases("g");
-            for (int i = 0; i < 10; i++)
-                group.command("entry" + i).build(b -> b.handler(c -> count.incrementAndGet()));
-            group.command("private").build(b -> b.handler(c -> fail()));
-        });
-        manager.commandExecutor().executeCommand("console", "r g entry3").get(2, TimeUnit.SECONDS);
-        var page = engine.help().render("console", "r g", 30);
-        assertEquals(2, page.pages());
-        assertEquals(2, page.page());
-        assertEquals(7, page.lines().size());
-        assertEquals(net.kyori.adventure.text.event.ClickEvent.suggestCommand("/root group entry5"), page.lines().get(1).clickEvent());
-        assertEquals(1, count.get());
-    }
-
-    @Test
-    void collisionPrecedesCloudMutation() throws Exception {
-        var engine = Ordel.builder(manager).senderAdapter(adapter).build();
-        assertThrows(IllegalArgumentException.class, () -> engine.command("root").autoHelp().register(root -> root.command("other").aliases("help")));
-        assertTrue(manager.commands().isEmpty());
-    }
-
     @Test
     void localeAndHeaderStayTogetherAcrossReload(@TempDir Path directory) throws Exception {
         var samples = new AtomicInteger();
-        var localized = new SenderAdapter<String>() {
+        var localized = new OrdelSenderAdapter<String>() {
             public Audience audience(String sender) {
                 return Audience.empty();
             }
@@ -361,34 +331,34 @@ class OrdelTest {
             }
         };
         var path = directory.resolve("lang.yml");
-        var engine = Ordel.builder(manager).senderAdapter(localized).language(path)
-            .disableHeader(MessageType.WARN).header(MessageType.INFO, "header.error").build();
+        var engine = Ordel.builder(localized).language(path)
+            .disableHeader(OrdelMessageType.WARN).header(OrdelMessageType.INFO, "header.error").build();
         String original = Files.readString(path);
         String expanded = original + "\napp:\n  label: {value: Default, lang: {ko: {value: Korean}, ko_kr: {value: Exact}}}\n";
         Files.writeString(path, expanded);
         engine.reloadLanguage();
         var messages = engine.messages();
         var captured = messages.session("ko-KR");
-        var before = captured.render(MessageType.INFO, "app.label", Context.empty());
+        var before = captured.render(OrdelMessageType.INFO, "app.label", Context.empty());
         assertEquals(1, samples.get());
-        assertEquals(messages.render(MessageType.ERROR, "app.label", "ko-KR"), before);
+        assertEquals(messages.render(OrdelMessageType.ERROR, "app.label", "ko-KR"), before);
         assertNotEquals(messages.render("app.label", "ko-KR"), messages.render("app.label", "ko-KP"));
         assertNotEquals(messages.render("app.label", "ko-KP"), messages.render("app.label", "en-US"));
-        assertEquals(messages.render("app.label", "ko-KR"), messages.render(MessageType.WARN, "app.label", "ko-KR"));
+        assertEquals(messages.render("app.label", "ko-KR"), messages.render(OrdelMessageType.WARN, "app.label", "ko-KR"));
         Files.writeString(path, expanded.replace("Exact", "Updated").replace("<red>!</red>", "<red>NEW</red>"));
         engine.reloadLanguage();
-        assertEquals(before, captured.render(MessageType.INFO, "app.label", Context.empty()));
-        assertNotEquals(before, messages.render(MessageType.INFO, "app.label", "ko-KR"));
+        assertEquals(before, captured.render(OrdelMessageType.INFO, "app.label", Context.empty()));
+        assertNotEquals(before, messages.render(OrdelMessageType.INFO, "app.label", "ko-KR"));
     }
 
     @Test
     void reloadRetainsSnapshotAndFile(@TempDir Path directory) throws Exception {
         var path = directory.resolve("plugins/OrdelTest/lang.yml");
-        var engine = Ordel.builder(manager).senderAdapter(adapter).language(path).build();
+        var engine = Ordel.builder(adapter).language(path).build();
         var messages = engine.messages();
         var raw = messages.render("errors.execution", "console");
-        assertEquals(raw, messages.render(MessageType.RAW, "errors.execution", "console"));
-        assertNotEquals(raw, messages.render(MessageType.ERROR, "errors.execution", "console"));
+        assertEquals(raw, messages.render(OrdelMessageType.RAW, "errors.execution", "console"));
+        assertNotEquals(raw, messages.render(OrdelMessageType.ERROR, "errors.execution", "console"));
         var session = messages.session("console");
         var invalid = Files.readString(path).replace("header.error:", "removed:");
         Files.writeString(path, invalid);
@@ -396,6 +366,6 @@ class OrdelTest {
         assertEquals(invalid, Files.readString(path));
         assertEquals(raw, messages.render("errors.execution", "console"));
         var click = Component.text("example").clickEvent(net.kyori.adventure.text.event.ClickEvent.suggestCommand("/example"));
-        assertEquals(click, session.decorate(MessageType.INFO, click, Context.empty()).children().getLast());
+        assertEquals(click, session.decorate(OrdelMessageType.INFO, click, Context.empty()).children().getLast());
     }
 }

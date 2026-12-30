@@ -1,22 +1,20 @@
-# Interactive help
+# Help and usage
 
-Enable `autoHelp()` on each group that needs a help command. Use `engine.help().render(sender, "tools", 1)` to obtain immutable lines, or `send` to deliver them. Use `include(command)` to opt an existing Cloud command into the projection.
-
-Use `tools help search <query> [page]` to search visible literal names and aliases. Search results use canonical suggestions. Configure extra runtime visibility rules with `helpFilter`. Use `helpIdentity(name, version)` to supply plugin_name and version to the header and footer.
-
-An external Cloud builder can set `meta(HelpRenderer.HIDDEN, true)` to suppress its command. Without explicit description keys, a declared leaf tries commands.CANONICAL_PATH.description and commands.CANONICAL_PATH.arguments.NAME, then falls back to its Cloud descriptions.
-
-The renderer queries Cloud for visible commands and groups their immediate children. Hidden declarations suppress their descendants. Filtering precedes pagination. The default page size is five. Configure 1–50 with the builder. Empty output has one page. Positive page requests clamp to the available range.
-
-Rows suggest a slash-prefixed command through the first unresolved input. Argument components have separate hover events. Rendering never requests suggestions or evaluates default suppliers. Configure `help.header`, `help.entry`, `help.argument` and `help.footer` in the language document. The header receives name, the entry receives syntax and description, and the footer receives page, max_page, previous and next. The argument template receives name, type, description, aliases, required and default. The default field exposes parsed static input when available.
-
-## Render without sending
+`autoHelp()` adds `help [page]` and `help search <query> [page]`. The default page size is five. Choose 1 through 50 on the builder. Positive pages clamp after filtering. An empty page displays `help.empty` on page 1 of 1. Search matches visible names, aliases, canonical paths and exact alias paths. Use `/tools help search "world time" 2`. Navigation quotes the original query and escapes quotes and backslashes.
 
 ```java
-var page = engine.help().search(sender, "tools", "time", 1);
-for (var line : page.lines()) {
-    adapter.audience(sender).sendMessage(line);
-}
+var page = ordel.help().render(sender, "t world", 1);
+var matches = ordel.help().search(sender, "tools", "world time", 1);
+var usage = ordel.help().usage(sender, "t w time");
+ordel.help().send(sender, "tools", 1);
 ```
 
-The header and footer are already in the line list. Forward each component intact to keep argument hover events and suggested commands. With five visible entries per page, a sender who can see six entries gets two pages. A sender who can see only five gets one.
+The first three calls only render. Usage accepts verified literal paths. Select a default alias per declaration with `displayAs("t")`. Canonical names determine translations and permissions. Set `usageStyle(OrdelUsageToken.REQUIRED, Style.style(NamedTextColor.YELLOW))` on the builder. The kinds are LITERAL, REQUIRED, OPTIONAL and FLAG. Override `help.literal`, `help.required`, `help.optional` or `help.flag` for specific hovers. All fall back to `help.argument`. Hover context provides name, type, aliases, required, default, description and permission. `showPermissions()` adds the actual access expression to the hover. Dynamic defaults and completion providers never run during help.
+
+Rows insert `[context:syntax]` and `[context:description]`. Each suggestion stops at the literal prefix. Controls only suggest text. Header and footer receive page, max_page, plugin_name and version. Header also receives name. Footer also receives previous and next. Hover and click events are constructed in Java.
+
+## Failure delivery
+
+Incomplete required branches and the final greedy error alternative handle malformed input before application code. The latter is a server error route and never enters Ordel help. A visible unambiguous route uses the same usage component as help. Ambiguous, hidden, denied and filtered routes receive a generic message and an accessible help link when available. Raw input, parser diagnostics and application exception details stay out of the sender message. One outer ERROR header decorates the response. A missing or failed translation uses a literal fallback. If header rendering also fails, delivery falls back to plain red text.
+
+`hidden()` suppresses discovery while preserving authorized execution. `helpFilter` can further limit discovery. Never use visibility alone for security. Native hosts may reject a command before a plugin sees it. Bukkit additionally checks owned literal denials in the console and player command events. The host controls messages for unregistered commands.

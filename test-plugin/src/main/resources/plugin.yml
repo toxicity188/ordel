@@ -1,0 +1,11 @@
+name: OrdelTest
+version: '${version}'
+main: io.github.toxicity188.ordel.example.OrdelTest
+api-version: '1.21.4'
+permissions:
+  ordeltest.help: {default: op}
+  ordeltest.heal: {default: op}
+  ordeltest.give: {default: op}
+  ordeltest.reload: {default: op}
+  ordeltest.world.help: {default: op}
+  ordeltest.world.time: {default: op}

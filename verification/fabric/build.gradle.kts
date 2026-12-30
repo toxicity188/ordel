@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.loom)
     alias(libs.plugins.resource.fabric)
 }
-version = "1.0.0"
+version = "2.0.0"
 fabricModJson {
     id = "ordel_smoke"
     name = "Ordel integration fixture"
@@ -16,6 +16,7 @@ fabricModJson {
 repositories {
     maven { url = uri("../consumer/build/repository") }
     mavenCentral()
+    maven("https://libraries.minecraft.net/") { content { includeGroup("com.mojang") } }
     maven("https://maven.fabricmc.net/")
     maven("https://repo.redlance.org/public")
 }
@@ -23,5 +24,5 @@ java.toolchain.languageVersion.set(JavaLanguageVersion.of(25))
 dependencies {
     minecraft(libs.minecraft)
     implementation(libs.loader)
-    implementation("io.github.toxicity188.ordel:ordel-fabric:1.0.0")
+    implementation("io.github.toxicity188.ordel:ordel-fabric:2.0.0")
 }
