@@ -33,6 +33,8 @@ var registration = OrdelPaper.register(plugin, ordel);
 
 Subscribe during plugin enable on the main thread. Paper installs the nodes during `LifecycleEvents.COMMANDS` and rebuilds them on dispatcher reload. Conflicts surface during that event. The adapter uses `CommandSourceStack.getSender()` for access checks, suggestions and execution. Handlers receive Bukkit CommandSender. Paper supplies the audience and the current player locale. Close the registration during disable. The plugin owns no audience resources.
 
+On the synchronous pass of Paper's `AsyncPlayerSendCommandsEvent`, Ordel removes internal error arguments from the player's command tree and lists [direct help pages](help.md#custom-pages) as numeric literals. The server keeps the original commands for execution and error handling. Refresh the player's command tree after a permission change with `player.updateCommands()` on the server thread.
+
 Both adapters use JDK 25 to compile Java 21 bytecode. Each module declares its host API with `compileOnly`. The catalog tracks Spigot `26.4.1-R0.1-SNAPSHOT` and Paper `26.4.1.build.+`. Consumers declare their own host API. Offline builds can only use local metadata. The [server matrix](verification.md) checks earlier releases. Keep the descriptor API version at the oldest supported server.
 
 ## Velocity
@@ -44,5 +46,7 @@ var ordel = OrdelVelocity.builder().build();
 ordel.register("proxytest", root -> root.permission(OrdelPermission.ANYONE).executes(context -> 1));
 var installation = OrdelVelocity.register(plugin, proxy.getCommandManager(), ordel);
 ```
+
+Velocity rebuilds plugin commands when it registers them. Ordel keeps an exact literal ahead of sibling arguments so a trailing space after a subcommand starts completion for its first argument.
 
 The proxy owns execution and completion threads. Use thread-safe handlers and the proxy scheduler for asynchronous work. CommandSource supplies the audience and permissions. A player supplies the effective locale when available. See the [runnable fixture](../verification/velocity/src/main/java/io/github/toxicity188/ordel/fixture/SmokePlugin.java).

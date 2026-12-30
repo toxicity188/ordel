@@ -36,6 +36,14 @@ The Fabric 26.4.1 dedicated server used Java 25, Loader 0.20.1, Fabric API 0.170
 
 Velocity 4.4.2-SNAPSHOT build 3 (e91d99da) ran the Shadow fixture on Java 25. The fixture registered, removed and reinstalled its native commands. The proxy produced the same three results for bare, incomplete and complete input, then shut down.
 
+## Completion checks
+
+On Spigot 4682 and Paper 94 for 26.4.1, a synthetic player received the filtered command packet. Replaying it with the client’s single pending request rule completed `/ot wo` locally. Both `/ot world time ` and `/ot give user diam` made one request and returned matching values. A player with only the help permission saw just `help` under `/ot `.
+
+On Paper 94 for 26.4.1, the synchronous command event removed `_invalid` from the outgoing tree. A group with direct help showed two page numbers for a player with full access and one for a player with only help access. The decoded packet showed no argument hints at the end of an exact subcommand literal. Adding a space still requested the first argument's suggestions.
+
+The Fabric fixture checks the command packet when the console runs `ordelsmoke`. An unprivileged synthetic player sees only `pick`. Completing `ordelsmoke pick ` makes one server request and inserts `5` after the space. On Velocity the fixture calls `offerSuggestions` after reinstallation and checks that `ordelsmoke play ` returns `5`. Check the proxy log for initialization errors even if execution succeeds.
+
 ## Scope
 
 The Gradle suite covers native dispatch, hidden routes, permissions, optional arguments, switches, event structure, search, localization, fallback, reload consistency and host adapters. The [packaging checks](packaging.md) exercise staged Gradle metadata and POM consumers and inspect the distributions.

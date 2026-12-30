@@ -23,6 +23,8 @@ Incomplete required branches and the final greedy error alternative handle malfo
 
 Use `root.aliases("t").displayAs("t").pagedHelp("h")` to support `/t`, `/t 2`, `/t help` and `/t h 2`. All four check the generated help permission. Reserve the group handler and its positional arguments for help. A duplicate help alias fails registration.
 
+The server parses page numbers as integers. On Paper, the client tree lists only the direct pages that the player can open. For example, `/t ` suggests `1` and `2` for a player with two pages. The client may mark `/t 3` as invalid even though the server still clamps the page number. Explicit forms such as `/t h 2` keep their integer argument.
+
 On the builder, `helpHeader((page, lines) -> ...)` transforms the localized header for the resolved page. The immutable list includes `help.first_page` only on page one when that template exists. `helpDelivery((audience, lines) -> ...)` receives the immutable page for a single delivery. `canonicalSuggestions()` suggests the canonical literal path without trailing whitespace. Navigation still quotes search terms.
 
 The [page test](../core/src/test/java/io/github/toxicity188/ordel/OrdelTest.java) exercises these options together. See [language templates](language.md) for row and token hovers.

@@ -7,6 +7,7 @@
 
 package io.github.toxicity188.ordel.paper;
 
+import com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent;
 import com.mojang.brigadier.tree.CommandNode;
 import io.github.toxicity188.ordel.Ordel;
 import io.github.toxicity188.ordel.OrdelBuilder;
@@ -134,6 +135,23 @@ public final class OrdelPaper implements OrdelRegistration, Listener {
         }
         installed.clear();
         root = null;
+    }
+
+    /**
+     * Filters the outgoing command tree on Paper's synchronous pass, after permission checks.
+     *
+     * @param event player-specific command tree
+     */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onSendCommands(AsyncPlayerSendCommandsEvent<?> event) {
+        if (event.isAsynchronous() || root == null) return;
+        for (var entry : installed.entrySet()) {
+            var label = entry.getKey();
+            if (root.getChild(label) != entry.getValue()) continue;
+            var node = event.getCommandNode().getChild(label);
+            if (node == null || node == entry.getValue()) continue;
+            PaperCommandTree.prepareClient(node, label.substring(label.indexOf(':') + 1), ordel, event.getPlayer());
+        }
     }
 
     /**

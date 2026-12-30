@@ -8,6 +8,10 @@
 package io.github.toxicity188.ordel.fabric;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.tree.ArgumentCommandNode;
+import com.mojang.brigadier.tree.CommandNode;
+import io.github.toxicity188.ordel.engine.OrdelArgument;
 import io.github.toxicity188.ordel.engine.OrdelPermission;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandBuildContext;
@@ -17,10 +21,36 @@ import net.minecraft.world.flag.FeatureFlagSet;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class OrdelFabricTest {
+    @Test
+    void onlyExplicitSuggestionsRequestTheServerAfterEachRebuild() throws IOException {
+        var ordel = OrdelFabric.builder((_, _) -> true).build();
+        ordel.register("tools", root -> {
+            root.aliases("t").pagedHelp("h");
+            root.command("use").required("item", StringArgumentType.string())
+                .suggests(OrdelArgument.strings(_ -> List.of("stone"))).executes(_ -> 1);
+        });
+        try (var _ = OrdelFabric.registerWithPermissions(ordel)) {
+            for (var dispatcher : List.of(rebuild(), rebuild())) {
+                for (var name : List.of("tools", "t")) {
+                    var root = dispatcher.getRoot().getChild(name);
+                    assertEquals(List.of(), serverArguments(root));
+                    assertEquals(List.of("item"), serverArguments(root.getChild("use")));
+                }
+            }
+        }
+    }
+
+    private static List<String> serverArguments(CommandNode<?> parent) {
+        return parent.getChildren().stream()
+            .filter(node -> node instanceof ArgumentCommandNode<?, ?> arg && arg.getCustomSuggestions() != null)
+            .map(CommandNode::getName).toList();
+    }
+
     @Test
     void namedPermissionsRegisterWithoutOptionalProvider() throws IOException {
         var ordel = OrdelFabric.builderWithPermissions().build();

@@ -210,6 +210,25 @@ public final class OrdelHelpRenderer<S> {
         }
     }
 
+    /**
+     * Counts the pages a sender can open without rendering messages or invoking delivery hooks.
+     *
+     * @param source current sender
+     * @param parent command that owns the help pages
+     * @return visible page count, or zero when help is unavailable
+     */
+    @ApiStatus.Internal
+    public int pageCount(S source, OrdelCommand<S> parent) {
+        if (!parent.canExecute(source) || !canNavigate(source, parent.path())) return 0;
+        var entries = new ArrayList<OrdelCommand<S>>();
+        collectEntries(source, parent, null, entries);
+        return pageCount(entries.size());
+    }
+
+    private int pageCount(int entries) {
+        return Math.max(1, Math.ceilDiv(entries, settings.pageSize()));
+    }
+
     private OrdelHelpPage renderPage(S source, String path, @Nullable String query, int requested) {
         var session = messages.session(source);
         var parent = engine.commandOrNull(path);
@@ -222,7 +241,7 @@ public final class OrdelHelpRenderer<S> {
             collectEntries(source, parent, query == null ? null : query.strip().toLowerCase(Locale.ROOT), entries);
         }
         int size = settings.pageSize();
-        int pages = Math.max(1, Math.ceilDiv(entries.size(), size));
+        int pages = pageCount(entries.size());
         int page = Math.clamp(requested, 1, pages);
         var header = session.render("help.header", Context.builder().put("name", accessible ? path : "")
             .put("plugin_name", settings.pluginName()).put("version", settings.pluginVersion())

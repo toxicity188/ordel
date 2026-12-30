@@ -27,7 +27,6 @@ Ordel compiles command declarations into Mojang Brigadier nodes. The engine hand
 - Breaking change: feat!: replace Cloud with a native Brigadier command engine for Ordel 2.0.0 [buildSrc/src/main/kotlin/ordel.java.gradle.kts]
 
 ## Notes
-- gotcha: Cloud Velocity 2.0.1 requires PluginContainer. Fabric 26.3 needs networking and lifecycle event API on the compilation classpath for ServerPlayer.
 - Verified clean Gradle build, Javadoc, all four Maven descriptors, isolated Gradle/POM consumption and Loom consumer compilation. Paper 26.3-273 discovered OrdelTest; Fabric Loader 0.20.1 discovered ordel and ordel_smoke. Both servers stopped at the Minecraft EULA before command execution.
 - IDEA root inspection covers imported Ordel modules. The independent verification Gradle builds require separate project import for IDEA analysis; both validate using Gradle. Platform API classpaths report transitive dependency advisories.
 - Ordel release verification passed offline. The four libraries produced 12 licensed JARs and matching metadata. GPG verified 20 signatures using a disposable key. Gradle dry-run included both registries and excluded test-plugin. A clean build removed the test key and signatures. No remote... [.github/workflows/release.yml]
@@ -37,17 +36,19 @@ Ordel compiles command declarations into Mojang Brigadier nodes. The engine hand
 - Separated Paper and Spigot. Passed 22 tests plus 15 Adventure 4 reruns, 18 host sessions and Paper minecraft:reload on 1.21.4 and 26.4.1. Checked 6 libraries, 3 plugin fixtures, GMM and POM exclusions, and major version 65 on both adapters. No authenticated client. [docs/verification.md]
 - Root AGENTS.md now indexes scoped instructions. README DicePlugin built against staged 2.0.0 with a local Maven repository and run-paper. On Paper 26.4.1 the console returned a roll, two usage hints for two invalid inputs, and two help pages. Checked 98 local link and anchor references. [README.md]
 - Published six Ordel 2.0.0 modules to Maven Local only. All 30 files matched the build. A standalone offline Gradle build resolved every JAR from mavenLocal(), ran the Java 21 consumer, and checked Paper and Fabric with both default and POM-only metadata.
+- New feature: feat: extend command handling and platform support [buildSrc/src/main/kotlin/ordel.library.gradle.kts]
 
 ## Key files
 - `buildSrc/src/main/kotlin/ordel.library.gradle.kts`
 - `docs/verification.md`
+- `README.md`
 - `test-plugin/build.gradle.kts`
 - `bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/NativeCommands.java`
 - `verify-bukkit-log.ps1`
 - `AGENTS.md`
-- `README.md`
-- `lang.yml`
+- `bukkit/AGENTS.md`
 - `core/src/main/java/io/github/toxicity188/ordel/message/CommandMessages.java`
+- `lang.yml`
 - `.github/workflows/release.yml`
 - `core/src/main/java/io/github/toxicity188/ordel/CloudErrors.java`
 - `plugin.yml`
@@ -58,7 +59,6 @@ Ordel compiles command declarations into Mojang Brigadier nodes. The engine hand
 - `paper/build.gradle.kts`
 - `gradle/libs.versions.toml`
 - `buildSrc/build.gradle.kts`
-- `buildSrc/AGENTS.md`
 
 ## Open questions
 - None logged yet.

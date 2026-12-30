@@ -25,6 +25,8 @@ Boolean flags are native literals. Declare `flag("quiet").flag("force", OrdelPer
 
 Use `ordel.engine().suggest(sender, "t world ")` for standalone completion. Install the native nodes for server execution. Registration is a lifecycle operation. Close host bindings before calling `engine.unregister("t")` and installing new declarations. Do not mutate registrations concurrently with dispatch.
 
+In the example above, type `/t w time ` with a trailing space. A sender with either time permission gets `6000`. A sender with neither permission gets no tick values. Test the registered command as well as the engine. The client can cancel a pending request if a second argument at the same cursor also asks the server.
+
 ## Mapped handlers and optional inputs
 
 Use `executesMapped(mapper, handler)` to wrap a sender after access checks. The handler receives the wrapper and the original Brigadier context. Apply `senderType` or `requires` before mapping. A resolver can throw `CommandSyntaxException` to request safe usage.

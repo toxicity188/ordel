@@ -152,6 +152,9 @@ public final class OrdelCommand<S> {
     /** {@return whether help is enabled} */
     public boolean hasHelp() { return help; }
 
+    /** {@return whether the group accepts a help page directly after its literal} */
+    public boolean hasPagedHelp() { return paged; }
+
     /** {@return whether this is a generated route} */
     public boolean isGenerated() { return generated; }
 

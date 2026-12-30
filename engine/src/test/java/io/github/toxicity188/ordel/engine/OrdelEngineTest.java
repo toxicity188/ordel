@@ -7,8 +7,11 @@
 
 package io.github.toxicity188.ordel.engine;
 
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -19,8 +22,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 class OrdelEngineTest {
-    @Test
-    void trailingSpaceCompletesNextArgumentInsteadOfGreedyErrorRoute() throws Exception {
+    private static OrdelEngine<String> itemActionEngine() {
         var engine = new OrdelEngine<String>((s, key) -> true, (s, r) -> true, r -> fail(), error -> fail());
         engine.register("tools", root -> root.aliases("t").command("use")
             .required("item", StringArgumentType.string())
@@ -28,11 +30,31 @@ class OrdelEngineTest {
             .required("action", StringArgumentType.string())
             .suggests(OrdelArgument.strings(c -> List.of(c.getArgument("item", String.class) + "-action")))
             .executes(c -> fail()));
+        return engine;
+    }
+
+    @Test
+    void trailingSpaceCompletesNextArgumentInsteadOfGreedyErrorRoute() throws Exception {
+        var engine = itemActionEngine();
         for (var input : List.of("t use item ", "tools use \"two words\" ")) {
             var result = engine.suggest("user", input).get(2, TimeUnit.SECONDS);
             assertEquals(input.length(), result.getRange().getStart());
             assertEquals(1, result.getList().size());
         }
+    }
+
+    @Test
+    void namespacedAliasKeepsTheOriginalSuggestionOffset() throws Exception {
+        var engine = itemActionEngine();
+        var host = new CommandDispatcher<String>();
+        var alias = LiteralArgumentBuilder.<String>literal("plugin:t").build();
+        engine.rootNodes().getFirst().getChildren().forEach(alias::addChild);
+        host.getRoot().addChild(alias);
+        var input = new StringReader("/plugin:t use item ");
+        input.skip();
+        var suggestions = host.getCompletionSuggestions(host.parse(input, "user")).get(2, TimeUnit.SECONDS);
+        assertEquals(input.getTotalLength(), suggestions.getRange().getStart());
+        assertEquals("item-action", suggestions.getList().getFirst().getText());
     }
 
     @Test

@@ -11,6 +11,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -234,6 +235,18 @@ public final class OrdelEngine<S> {
         // Brigadier 1.3.x asks every sibling for suggestions, even when canUse would reject it.
         return new LiteralCommandNode<>(name, action, allowed, null, null, false) {
             @Override
+            public Collection<? extends CommandNode<S>> getRelevantNodes(StringReader input) {
+                var candidates = super.getRelevantNodes(input);
+                // Some Brigadier forks also try greedy arguments after an exact literal match.
+                if (candidates.size() > 1) {
+                    for (var node : candidates) {
+                        if (node instanceof LiteralCommandNode<?>) return List.of(node);
+                    }
+                }
+                return candidates;
+            }
+
+            @Override
             public CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
                 return discover.test(context.getSource()) ? super.listSuggestions(context, builder) : Suggestions.empty();
             }
@@ -269,15 +282,21 @@ public final class OrdelEngine<S> {
         for (int i = 0; i < parameters.size(); i++) {
             var p = parameters.get(i);
             var action = i + 1 == parameters.size() || parameters.get(i + 1).optional() ? complete : invalid;
+            // A terminal integer (such as a help page) has no completions. Let the client use its
+            // permission-filtered literals instead of requesting the server's entire sibling list.
+            boolean local = p.type() instanceof IntegerArgumentType && p.suggestions() == null
+                && i + 1 == parameters.size() && flags.isEmpty();
             var argument = new ArgumentCommandNode<>(p.name(), p.type(), action, route::canExecute, null, null, false,
-                (CommandContext<S> context, SuggestionsBuilder builder) -> {
+                local ? null : (CommandContext<S> context, SuggestionsBuilder builder) -> {
                     var source = context.getSource();
                     if (!route.canExecute(source) || !isVisible(source, route)) return Suggestions.empty();
                     // Brigadier prefers the greedy error branch when a valid value leaves one trailing space.
                     if (builder.getRemaining().endsWith(" ") && OrdelArgument.present(context, "_invalid")) {
                         var input = builder.getInput();
                         var prefix = new StringReader(input.substring(0, input.length() - 1));
-                        if (input.startsWith("/")) prefix.skip();
+                        // Skip the host namespace while keeping suggestion offsets in the original input.
+                        var root = context.getNodes().getFirst().getRange();
+                        prefix.setCursor(root.getStart() + root.get(input).lastIndexOf(':') + 1);
                         var parsed = dispatcher.parse(prefix, source);
                         var nodes = parsed.getContext().getNodes();
                         if (!parsed.getReader().canRead() && !nodes.isEmpty()

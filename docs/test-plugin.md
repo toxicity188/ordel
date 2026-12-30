@@ -29,4 +29,6 @@ All fixture permissions default to operators. Grant individual nodes to test cha
 | `/ot give Alex diamond 3` | `ordeltest.give` | Deliver items to an online player, bounded to 1 through 64 |
 | `/ot reload` | `ordeltest.reload` | Change a translation, reload and verify the new message |
 
+With the time permission, type `/ot world time ` and press Tab. Check for `0`, `6000`, `12000` and `18000`. Revoke the permission, refresh the command tree and check that the tick values disappear.
+
 Switch between Korean and English. Check click suggestions, argument hovers, player visibility and inventory overflow. Remove a permission, refresh the player command tree and repeat help and execution. Use a small page size to exercise the previous and next controls. Verify malformed YAML leaves the active messages intact.

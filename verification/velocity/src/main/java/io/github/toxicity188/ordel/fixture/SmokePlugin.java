@@ -18,6 +18,8 @@ import io.github.toxicity188.ordel.velocity.OrdelVelocity;
 import net.kyori.adventure.text.Component;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /** A deployable proxy smoke test, excluded from publication. */
 public final class SmokePlugin {
@@ -47,6 +49,7 @@ public final class SmokePlugin {
                 return 1;
             });
             root.command("play").permission(OrdelPermission.ANYONE).required("amount", IntegerArgumentType.integer(1))
+                .suggests((_, builder) -> builder.suggest(5).buildFuture())
                 .executes(context -> {
                     context.getSource().sendMessage(Component.text("Ordel smoke OK " + IntegerArgumentType.getInteger(context, "amount")));
                     return 1;
@@ -55,6 +58,9 @@ public final class SmokePlugin {
         var manager = proxy.getCommandManager();
         OrdelVelocity.register(this, manager, ordel).close();
         registration = OrdelVelocity.register(this, manager, ordel);
+        var suggestions = manager.offerSuggestions(proxy.getConsoleCommandSource(), "ordelsmoke play ")
+            .orTimeout(5, TimeUnit.SECONDS).join();
+        if (!suggestions.equals(List.of("5"))) throw new IllegalStateException("Unexpected suggestions: " + suggestions);
     }
 
     /**
