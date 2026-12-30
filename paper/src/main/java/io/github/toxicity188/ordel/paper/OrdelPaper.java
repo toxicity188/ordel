@@ -160,7 +160,7 @@ public final class OrdelPaper implements OrdelRegistration, Listener {
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onConsoleCommand(ServerCommandEvent event) {
-        if (ordel.engine().rejectDenied(event.getSender(), event.getCommand())) event.setCancelled(true);
+        if (ordel.engine().rejectInvalid(event.getSender(), event.getCommand())) event.setCancelled(true);
     }
 
     /**
@@ -169,7 +169,7 @@ public final class OrdelPaper implements OrdelRegistration, Listener {
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlayerCommand(PlayerCommandPreprocessEvent event) {
-        if (ordel.engine().rejectDenied(event.getPlayer(), event.getMessage())) event.setCancelled(true);
+        if (ordel.engine().rejectInvalid(event.getPlayer(), event.getMessage())) event.setCancelled(true);
     }
 
     /** Detaches the callbacks and removes only commands still owned by this binding. */

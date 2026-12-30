@@ -12,4 +12,4 @@ Use `CommandSourceStack.getSender()` for the Bukkit source and Paper's native au
 
 Run `./gradlew :paper:test :core:testAdventure4 :paper-test-plugin:build`. Check the [Paper fixture](../verification/paper/AGENTS.md) on the [server matrix](../verification/AGENTS.md). Verify that aliases and namespaced commands survive `minecraft:reload` on the oldest and newest builds. Update the [Paper guide](../docs/platforms.md#paper) and README if setup changes.
 
-The argument resolvers in `bukkit/src/shared/java` compile into each adapter independently. Keep the Paper publication free of an ordel-bukkit dependency.
+The sender view in `bukkit/src/shared/java` compiles into each adapter independently. Bind `ArgumentTypes` on each commands event and resolve with the original Paper stack. Keep the Paper publication free of an ordel-bukkit dependency.

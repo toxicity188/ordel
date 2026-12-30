@@ -22,17 +22,17 @@ import java.util.function.Function;
 /**
  * Typed key for a Brigadier value. Only an omitted optional value invokes its default.
  *
- * @param <T> parsed value type
+ * @param <T> resolved value type
  * @since 2.0.0
  */
 public final class OrdelArgument<T> {
     private final String name;
-    private final ArgumentType<T> type;
-    private final Class<T> result;
+    private final ArgumentType<?> type;
+    private final Resolver<T> result;
     private final @Nullable Function<CommandContext<?>, T> fallback;
     private final String label;
 
-    private OrdelArgument(String name, ArgumentType<T> type, Class<T> result,
+    private OrdelArgument(String name, ArgumentType<?> type, Resolver<T> result,
                      @Nullable Function<CommandContext<?>, T> fallback, String label) {
         this.name = OrdelCommand.validateName(name);
         this.type = Objects.requireNonNull(type);
@@ -51,7 +51,36 @@ public final class OrdelArgument<T> {
      * @return required argument
      */
     public static <T> OrdelArgument<T> of(String name, ArgumentType<T> type, Class<T> result) {
-        return new OrdelArgument<>(name, type, result, null, "");
+        Objects.requireNonNull(result);
+        return resolved(name, type, (context, key) -> context.getArgument(key, result));
+    }
+
+    /**
+     * Converts a parsed value using the current invocation.
+     * @param <T> resolved value type
+     */
+    @FunctionalInterface
+    public interface Resolver<T> {
+        /**
+         * Reads this argument from the invocation.
+         * @param context invocation containing the parsed value
+         * @param name argument name
+         * @return resolved value
+         * @throws CommandSyntaxException if the value cannot be resolved
+         */
+        T resolve(CommandContext<?> context, String name) throws CommandSyntaxException;
+    }
+
+    /**
+     * Declares a parser whose result needs further resolution, such as an entity selector.
+     * @param <T> resolved value type
+     * @param name argument name
+     * @param type Brigadier parser or platform declaration
+     * @param resolver reads the parsed value when the handler requests it
+     * @return required argument
+     */
+    public static <T> OrdelArgument<T> resolved(String name, ArgumentType<?> type, Resolver<T> resolver) {
+        return new OrdelArgument<>(name, type, resolver, null, "");
     }
 
     /**
@@ -139,19 +168,20 @@ public final class OrdelArgument<T> {
      *
      * @param context current Brigadier invocation
      * @return parsed value or configured default
+     * @throws CommandSyntaxException if the parsed value cannot be resolved
      */
-    public T get(CommandContext<?> context) {
+    public T get(CommandContext<?> context) throws CommandSyntaxException {
         if (fallback != null && !present(context, name)) {
             return Objects.requireNonNull(fallback.apply(context));
         }
-        return context.getArgument(name, result);
+        return result.resolve(context, name);
     }
 
     /** {@return argument name} */
     public String name() { return name; }
 
-    /** {@return native parser} */
-    public ArgumentType<T> type() { return type; }
+    /** {@return Brigadier parser or platform declaration} */
+    public ArgumentType<?> type() { return type; }
 
     /** {@return whether omission is allowed} */
     public boolean optional() { return fallback != null; }

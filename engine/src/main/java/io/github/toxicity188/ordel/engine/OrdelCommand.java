@@ -16,7 +16,6 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
-import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -443,7 +442,7 @@ public final class OrdelCommand<S> {
      * @param handler typed execution callback
      * @return this declaration
      */
-    public <P extends S> OrdelCommand<S> executes(Class<P> type, BiConsumer<P, CommandContext<S>> handler) {
+    public <P extends S> OrdelCommand<S> executes(Class<P> type, MappedHandler<S, P> handler) {
         return senderType(type).executes(context -> {
             handler.accept(type.cast(context.getSource()), context);
             return Command.SINGLE_SUCCESS;

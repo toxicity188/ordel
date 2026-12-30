@@ -7,8 +7,11 @@
 
 package io.github.toxicity188.ordel.example;
 
+import io.github.toxicity188.ordel.argument.OrdelBukkitArguments;
 import io.github.toxicity188.ordel.paper.OrdelPaper;
+import io.papermc.paper.registry.RegistryKey;
 import org.bukkit.Material;
+import org.bukkit.block.Biome;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -24,7 +27,8 @@ public final class OrdelTest extends JavaPlugin {
     @Override
     public void onEnable() {
         var settings = OrdelPaper.builder().helpIdentity(getName(), getPluginMeta().getVersion());
-        var ordel = TestCommands.create(this, settings, (context, builder) -> {
+        var biome = OrdelBukkitArguments.registry("biome", RegistryKey.BIOME, Biome.class);
+        var ordel = TestCommands.create(this, settings, biome, (context, builder) -> {
             for (var player : getServer().getOnlinePlayers()) {
                 if (context.getSource() instanceof Player viewer && !viewer.canSee(player)) continue;
                 if (player.getName().toLowerCase(Locale.ROOT).startsWith(builder.getRemainingLowerCase())) {

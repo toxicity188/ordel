@@ -7,10 +7,9 @@
 
 package io.github.toxicity188.ordel.bukkit;
 
-import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.github.toxicity188.ordel.Ordel;
-import io.github.toxicity188.ordel.argument.OrdelBukkitArguments;
+import io.github.toxicity188.ordel.engine.OrdelArgument;
 import io.github.toxicity188.ordel.OrdelBuilder;
 import io.github.toxicity188.ordel.OrdelRegistration;
 import io.github.toxicity188.ordel.sender.OrdelSenderAdapter;
@@ -42,6 +41,7 @@ public final class OrdelBukkit implements OrdelRegistration, Listener {
     private final Map<String, Command> known;
     private final Map<String, Command> owned = new LinkedHashMap<>();
     private final java.lang.reflect.Method sync;
+    private @Nullable AutoCloseable vanilla;
 
     /**
      * The plugin owns the Adventure platform and must close it after unregistering.
@@ -79,7 +79,9 @@ public final class OrdelBukkit implements OrdelRegistration, Listener {
      * @return player suggestions
      */
     public static SuggestionProvider<CommandSender> players() {
-        return OrdelBukkitArguments.players();
+        return OrdelArgument.strings(context -> Bukkit.getOnlinePlayers().stream()
+            .filter(player -> !(context.getSource() instanceof Player viewer) || viewer.canSee(player))
+            .map(Player::getName).toList());
     }
 
     /**
@@ -113,7 +115,7 @@ public final class OrdelBukkit implements OrdelRegistration, Listener {
             plugin.getServer().getPluginManager().registerEvents(registration, plugin);
             return registration;
         } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Cannot access the Bukkit command map on " + Bukkit.getVersion(), error);
+            throw new IllegalStateException("Cannot install native Brigadier commands on " + Bukkit.getVersion(), error);
         }
     }
 
@@ -139,42 +141,15 @@ public final class OrdelBukkit implements OrdelRegistration, Listener {
                 throw new IllegalArgumentException("Bukkit command conflict: " + name);
             }
         }
-        Map<String, Command> commands;
+        var commands = BukkitBrigadierBridge.create(server, ordel.engine().rootNodes());
         try {
-            commands = BukkitBrigadierBridge.create(server, ordel.engine().rootNodes());
-        } catch (ReflectiveOperationException | LinkageError | NoSuchElementException error) {
-            plugin.getLogger().log(Level.WARNING, "Native Brigadier registration unavailable on " + Bukkit.getVersion()
-                + ". Using Bukkit execution and tab completion.", error);
-            commands = new LinkedHashMap<>();
-            for (var node : ordel.engine().rootNodes()) {
-                commands.put(node.getName(), new Command(node.getName()) {
-                    @Override
-                    public boolean testPermissionSilent(CommandSender sender) {
-                        return node.canUse(sender);
-                    }
-
-                    @Override
-                    public boolean execute(CommandSender sender, String label, String[] args) {
-                        ordel.engine().execute(sender, (getName() + " " + String.join(" ", args)).stripTrailing());
-                        return true;
-                    }
-
-                    @Override
-                    public List<String> tabComplete(CommandSender sender, String label, String[] args) {
-                        var future = ordel.engine().suggest(sender, getName() + " " + String.join(" ", args));
-                        if (!future.isDone()) return List.of();
-                        return future.join().getList().stream().map(Suggestion::getText).toList();
-                    }
-                });
-            }
-        }
-        try {
-            for (var entry : commands.entrySet()) {
+            for (var entry : commands.wrappers().entrySet()) {
                 var command = entry.getValue();
                 owned.put(entry.getKey(), command);
                 owned.put(namespace + ":" + entry.getKey(), command);
                 if (!map.register(namespace, command)) throw new IllegalStateException("Cannot register " + entry.getKey());
             }
+            if (!owned.isEmpty()) vanilla = BukkitBrigadierBridge.attach(server, commands, owned);
             sync.invoke(server);
         } catch (ReflectiveOperationException | RuntimeException failure) {
             close();
@@ -189,7 +164,7 @@ public final class OrdelBukkit implements OrdelRegistration, Listener {
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onConsoleCommand(ServerCommandEvent event) {
-        if (ordel.engine().rejectDenied(event.getSender(), event.getCommand())) event.setCancelled(true);
+        if (ordel.engine().rejectInvalid(event.getSender(), event.getCommand())) event.setCancelled(true);
     }
 
     /**
@@ -199,7 +174,7 @@ public final class OrdelBukkit implements OrdelRegistration, Listener {
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlayerCommand(PlayerCommandPreprocessEvent event) {
-        if (ordel.engine().rejectDenied(event.getPlayer(), event.getMessage())) event.setCancelled(true);
+        if (ordel.engine().rejectInvalid(event.getPlayer(), event.getMessage())) event.setCancelled(true);
     }
 
     /** Removes only entries still owned by this registration and refreshes connected clients. */
@@ -213,6 +188,11 @@ public final class OrdelBukkit implements OrdelRegistration, Listener {
         });
         new HashSet<>(owned.values()).forEach(command -> command.unregister(map));
         owned.clear();
+        try {
+            if (vanilla != null) vanilla.close();
+        } catch (Exception failure) {
+            plugin.getLogger().log(Level.WARNING, "Could not remove native command redirects", failure);
+        }
         try {
             sync.invoke(plugin.getServer());
         } catch (ReflectiveOperationException failure) {

@@ -12,16 +12,48 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.tree.ArgumentCommandNode;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class OrdelEngineTest {
+    @Test
+    void onlyExplicitProvidersOverrideNativeCompletion() throws Exception {
+        var engine = new OrdelEngine<String>((s, key) -> true, (s, r) -> true, r -> fail(), error -> fail());
+        var parser = IntegerArgumentType.integer();
+        var number = OrdelArgument.resolved("number", parser, (context, name) ->
+            "value-" + context.getArgument(name, Integer.class));
+        var pending = new CompletableFuture<Suggestions>();
+        engine.register("tools", root -> root.aliases("t").argument(number)
+            .optional("mode", StringArgumentType.word()).suggests((context, builder) -> {
+                var offset = builder.createOffset(builder.getStart() + 1);
+                var value = number.get(context);
+                return pending.thenApply(ignored -> offset.suggest(value, () -> "hint").build());
+            }).executes(context -> 1));
+        var first = (ArgumentCommandNode<?, ?>) engine.rootNodes().getFirst().getChild("number");
+        assertSame(parser, first.getType());
+        assertNull(first.getCustomSuggestions());
+        assertEquals(1, first.getChildren().size());
+        var a = engine.suggest("sender", "t 12 x");
+        var b = engine.suggest("sender", "tools 34 y");
+        assertFalse(a.isDone());
+        assertFalse(b.isDone());
+        pending.complete(Suggestions.empty().join());
+        var suggestion = a.get(2, TimeUnit.SECONDS).getList().getFirst();
+        assertEquals(6, suggestion.getRange().getStart());
+        assertEquals("value-12", suggestion.getText());
+        assertEquals("hint", suggestion.getTooltip().getString());
+        assertEquals("value-34", b.get(2, TimeUnit.SECONDS).getList().getFirst().getText());
+    }
+
     private static OrdelEngine<String> itemActionEngine() {
         var engine = new OrdelEngine<String>((s, key) -> true, (s, r) -> true, r -> fail(), error -> fail());
         engine.register("tools", root -> root.aliases("t").command("use")

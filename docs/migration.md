@@ -36,3 +36,9 @@ Pass the adapter to `Ordel.builder(adapter)` once. Replace `exceptionHandlers` w
 ## Choosing the server adapter
 
 Spigot plugins keep `OrdelBukkit.builder(audiences)`. Paper plugins replace `ordel-bukkit` with `ordel-paper`, remove BukkitAudiences creation and shutdown, and use `OrdelPaper.builder()` and `OrdelPaper.register(plugin, ordel)` during enable. Remove Adventure Platform and private Adventure relocation from the Paper package. Both adapters use Bukkit CommandSender. See the [platform guide](platforms.md).
+
+## Migrating argument keys
+
+Replace string-based `OrdelBukkitArguments.location(context, name)`, `player(context, name)` and `entities(context, name)` with [typed declarations](registration.md#native-minecraft-arguments). Use `vec3(name)` for a position. Pass the key to `argument(key)` and read it with `key.get(context)`. Remove the old greedy string and player-name provider. Coordinates and selectors can now precede other arguments.
+
+`OrdelArgument<T>` describes the value returned by `get`. Its parser has type `ArgumentType<?>`. Use `OrdelArgument.resolved` when the parsed value needs conversion. Java callers must handle or propagate `CommandSyntaxException`. The sender-specific `executes` overload now accepts `OrdelCommand.MappedHandler`. Recompile plugins and replace any stored `BiConsumer` with a compatible lambda.

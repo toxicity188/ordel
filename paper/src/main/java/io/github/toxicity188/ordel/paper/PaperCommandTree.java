@@ -15,6 +15,7 @@ import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.github.toxicity188.ordel.Ordel;
+import io.github.toxicity188.ordel.argument.BukkitArgumentBindings;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import org.bukkit.command.CommandSender;
 
@@ -26,6 +27,7 @@ import java.util.concurrent.CompletableFuture;
 
 /** Projects source types only. Preserve parsed values, shared children and the engine's disclosure checks. */
 final class PaperCommandTree {
+    private final BukkitArgumentBindings bindings = new BukkitArgumentBindings();
     private final Map<CommandNode<CommandSender>, CommandNode<CommandSourceStack>> children = new IdentityHashMap<>();
 
     LiteralCommandNode<CommandSourceStack> literal(LiteralCommandNode<CommandSender> node) {
@@ -49,7 +51,8 @@ final class PaperCommandTree {
                 if (child instanceof ArgumentCommandNode<CommandSender, ?> argument) {
                     // The client cancels its pending request if a sibling also asks the server.
                     var provider = argument.getCustomSuggestions();
-                    converted = new ArgumentCommandNode<>(child.getName(), argument.getType(), action(child),
+                    converted = new ArgumentCommandNode<>(child.getName(),
+                        bindings.bind(child.getName(), argument.getType()), action(child),
                         source -> child.canUse(source.getSender()), null, null, false,
                         provider == null ? null : (context, builder) -> provider.getSuggestions(senderContext(context), builder));
                     addChildren(child, converted);
@@ -62,7 +65,7 @@ final class PaperCommandTree {
         }
     }
 
-    // Only visit the per-player copy. The server still needs its greedy error routes and integer pages.
+    // Only visit the per-player copy. Keep integer pages on the server.
     static void prepareClient(CommandNode<?> node, String path, Ordel<CommandSender> ordel, CommandSender sender) {
         prepareClient(node, path, ordel, sender, Collections.newSetFromMap(new IdentityHashMap<>()));
     }
@@ -70,7 +73,11 @@ final class PaperCommandTree {
     private static <S> void prepareClient(CommandNode<S> node, String path, Ordel<CommandSender> ordel,
                                           CommandSender sender, Set<CommandNode<?>> seen) {
         if (!seen.add(node)) return;
-        node.getChildren().removeIf(child -> child.getName().equals("_invalid"));
+        node.getChildren().removeIf(child -> {
+            if (!(child instanceof LiteralCommandNode<?>)) return false;
+            var declaration = ordel.engine().commandOrNull(path + " " + child.getName());
+            return declaration != null && !ordel.engine().isVisible(sender, declaration);
+        });
         for (var child : node.getChildren()) {
             prepareClient(child, path + " " + child.getName(), ordel, sender, seen);
         }
@@ -87,12 +94,11 @@ final class PaperCommandTree {
         }
     }
 
-    private static Command<CommandSourceStack> action(CommandNode<CommandSender> node) {
+    private Command<CommandSourceStack> action(CommandNode<CommandSender> node) {
         return context -> node.getCommand().run(senderContext(context));
     }
 
-    @SuppressWarnings("unchecked")
-    private static CommandContext<CommandSender> senderContext(CommandContext<CommandSourceStack> context) {
-        return ((CommandContext<CommandSender>) (CommandContext<?>) context).copyFor(context.getSource().getSender());
+    private CommandContext<CommandSender> senderContext(CommandContext<CommandSourceStack> context) {
+        return bindings.context(context, context.getSource().getSender());
     }
 }

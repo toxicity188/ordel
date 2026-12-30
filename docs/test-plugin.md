@@ -16,6 +16,17 @@ For Spigot, download a JAR from [GetBukkit](https://getbukkit.org/download/spigo
 - `ot heal` denies a console sender with a generic error and an accessible help link.
 - `ot rl` reloads language data and sends the raw success message. Finish with `stop`.
 
+## Native arguments
+
+The [shared fixture](../test-plugin/src/shared/java/io/github/toxicity188/ordel/example/TestCommands.java) registers `ordelprobe` with alias `oprobe`. The permission for each command is `ordelprobe.<subcommand>`.
+
+- `oprobe at 1 2 3 7` logs (1.5, 2, 3.5) and count 7. Omit the count to use 1.
+- `minecraft:execute positioned 10 20 30 rotated 90 0 run oprobe at ^1 ^2 ^3` logs (7.5, 22, 31.5).
+- `minecraft:execute in minecraft:the_nether positioned 10 20 30 run oprobe block ~-0.1 ~ ~1.1` logs the Nether block (10, 20, 31).
+- Try `oprobe type minecraft:pig` and `oprobe biome minecraft:plains` before and after a reload.
+- With a player online, compare `oprobe player @p`, `oprobe players @a`, `oprobe entity @s` and `oprobe entities @e[limit=2]`. A single target rejects an unrestricted `@a` or `@e`.
+- Complete `/oprobe after ~ ~ ~ ` with the trailing space. The custom provider reads the parsed position and suggests the block X coordinate prefixed with `x`.
+
 ## In-game checks
 
 All fixture permissions default to operators. Grant individual nodes to test changes.

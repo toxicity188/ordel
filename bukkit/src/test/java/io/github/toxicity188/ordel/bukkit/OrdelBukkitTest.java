@@ -36,7 +36,7 @@ class OrdelBukkitTest {
         ordel.register("tools", root -> root.pagedHelp("h").command("use").required("item", StringArgumentType.string())
             .suggests(OrdelArgument.strings(context -> List.of("stone"))).executes(context -> 1));
         var commands = BukkitBrigadierBridge.create(mock(TestServer.class), ordel.engine().rootNodes());
-        var dispatcher = ((VanillaCommandWrapper) commands.get("tools")).dispatcher;
+        var dispatcher = ((VanillaCommandWrapper) commands.wrappers().get("tools")).dispatcher;
         var root = dispatcher.getRoot().getChild("tools");
         assertTrue(root.getChildren().stream()
             .noneMatch(node -> node instanceof ArgumentCommandNode<?, ?> arg && arg.getCustomSuggestions() != null));

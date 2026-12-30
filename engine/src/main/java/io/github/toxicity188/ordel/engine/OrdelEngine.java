@@ -9,12 +9,13 @@ package io.github.toxicity188.ordel.engine;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.StringReader;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.context.CommandContextBuilder;
+import com.mojang.brigadier.context.StringRange;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.*;
@@ -44,6 +45,8 @@ public final class OrdelEngine<S> {
      */
     public record Failure<S>(S source, @Nullable OrdelCommand<S> route, @Nullable Throwable cause) {}
 
+    // Never attached to a tree. Marks a failed parse in this invocation only.
+    private final CommandNode<S> syntaxError = new RootCommandNode<>();
     private final BiPredicate<S, String> permissions;
     private final BiPredicate<S, OrdelCommand<S>> filter;
     private final Consumer<OrdelCommand<S>> help;
@@ -155,6 +158,21 @@ public final class OrdelEngine<S> {
      * @return true if the host must cancel this rejected input
      */
     public boolean rejectDenied(S source, String input) {
+        return reject(source, input, false);
+    }
+
+    /**
+     * Checks direct input on hosts without a command syntax error callback. Only standard
+     * Brigadier values can be validated before the host supplies its execution source.
+     * @param source sender
+     * @param input command line
+     * @return whether an error was sent and the host must cancel dispatch
+     */
+    public boolean rejectInvalid(S source, String input) {
+        return reject(source, input, true);
+    }
+
+    private boolean reject(S source, String input, boolean checkSyntax) {
         var line = stripSlash(input);
         CommandNode<S> node = dispatcher.getRoot();
         OrdelCommand<S> root = null;
@@ -163,7 +181,18 @@ public final class OrdelEngine<S> {
             int end = line.indexOf(' ', start);
             var key = line.substring(start, end < 0 ? line.length() : end);
             node = node.getChild(key);
-            if (!(node instanceof LiteralCommandNode<?>)) break;
+            if (!(node instanceof LiteralCommandNode<?>)) {
+                if (!checkSyntax || root == null) return false;
+                var route = commandOrNull(line.substring(0, start - 1));
+                if (route == null || route.parameters().stream().anyMatch(p ->
+                    !p.type().getClass().getPackageName().equals("com.mojang.brigadier.arguments"))) return false;
+                var parsed = dispatcher.parse(line, source);
+                if (parsed.getReader().canRead() || parsed.getContext().getNodes().getLast().getNode() == syntaxError) {
+                    fail(source, route, null);
+                    return true;
+                }
+                return false;
+            }
             if (start == 0) root = roots.get(key);
             if (!node.canUse(source)) {
                 fail(source, root, null);
@@ -188,8 +217,15 @@ public final class OrdelEngine<S> {
             return dispatcher.execute(parsed);
         } catch (CommandSyntaxException failure) {
             var nodes = parsed.getContext().getNodes();
-            var root = nodes.isEmpty() ? null : roots.get(nodes.getFirst().getNode().getName());
-            return fail(source, root, null);
+            OrdelCommand<S> route = null;
+            for (var parsedNode : nodes) {
+                if (!(parsedNode.getNode() instanceof LiteralCommandNode<?>)) break;
+                var name = parsedNode.getNode().getName();
+                if (name.startsWith("--")) break;
+                route = route == null ? roots.get(name) : route.children().stream()
+                    .filter(child -> child.names().contains(name)).findFirst().orElse(null);
+            }
+            return fail(source, route, null);
         }
     }
 
@@ -216,7 +252,7 @@ public final class OrdelEngine<S> {
     private Command<S> executionHandler(OrdelCommand<S> route, boolean complete) {
         return context -> {
             var source = context.getSource();
-            if (!complete || route.action == null || !route.canExecute(source)
+            if (!complete || context.getNodes().getLast().getNode() == syntaxError || route.action == null || !route.canExecute(source)
                 || route.flags().keySet().stream().anyMatch(flag -> OrdelCommand.hasFlag(context, flag.substring(2))
                     && !route.canUseFlag(source, flag))) {
                 return fail(source, route, null);
@@ -235,20 +271,57 @@ public final class OrdelEngine<S> {
         // Brigadier 1.3.x asks every sibling for suggestions, even when canUse would reject it.
         return new LiteralCommandNode<>(name, action, allowed, null, null, false) {
             @Override
-            public Collection<? extends CommandNode<S>> getRelevantNodes(StringReader input) {
-                var candidates = super.getRelevantNodes(input);
-                // Some Brigadier forks also try greedy arguments after an exact literal match.
-                if (candidates.size() > 1) {
-                    for (var node : candidates) {
-                        if (node instanceof LiteralCommandNode<?>) return List.of(node);
-                    }
-                }
-                return candidates;
+            public void parse(StringReader input, CommandContextBuilder<S> context) throws CommandSyntaxException {
+                super.parse(input, context);
+                checkSuffix(this, input, context);
             }
 
             @Override
             public CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
                 return discover.test(context.getSource()) ? super.listSuggestions(context, builder) : Suggestions.empty();
+            }
+        };
+    }
+
+    // An unmatched suffix has no real parser. Keep it out of the grammar and client suggestions.
+    private void checkSuffix(CommandNode<S> parent, StringReader input, CommandContextBuilder<S> context) {
+        if (!input.canRead(2)) return;
+        int end = input.getCursor();
+        input.skip();
+        if (parent.getRelevantNodes(input).isEmpty()) {
+            markError(input, context, end + 1);
+        } else {
+            input.setCursor(end);
+        }
+    }
+
+    private void markError(StringReader input, CommandContextBuilder<S> context, int start) {
+        input.setCursor(input.getTotalLength());
+        context.withNode(syntaxError, StringRange.between(start, input.getCursor()));
+    }
+
+    private <T> ArgumentCommandNode<S, T> argument(OrdelCommand<S> route, String name, ArgumentType<T> type,
+                                                    Command<S> action, @Nullable SuggestionProvider<S> provider) {
+        Predicate<S> visible = source -> route.canExecute(source) && isVisible(source, route);
+        return new ArgumentCommandNode<>(name, type, action, route::canExecute, null, null, false,
+            provider == null ? null : (context, builder) -> visible.test(context.getSource())
+                ? provider.getSuggestions(context, builder) : Suggestions.empty()) {
+            @Override
+            public void parse(StringReader input, CommandContextBuilder<S> context) {
+                int start = input.getCursor();
+                try {
+                    super.parse(input, context);
+                    checkSuffix(this, input, context);
+                } catch (CommandSyntaxException invalid) {
+                    markError(input, context, start);
+                }
+            }
+
+            @Override
+            public CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder)
+                throws CommandSyntaxException {
+                if (provider == null && !visible.test(context.getSource())) return Suggestions.empty();
+                return super.listSuggestions(context, builder);
             }
         };
     }
@@ -264,10 +337,6 @@ public final class OrdelEngine<S> {
             flags.forEach(previous -> previous.addChild(flag));
             flags.add(flag);
         }
-        // Last alternative consumes malformed input in host dispatchers before their generic syntax handler.
-        var tail = new ArgumentCommandNode<>("_invalid", StringArgumentType.greedyString(), invalid,
-            route::canReach, null, null, false, null);
-        flags.forEach(flag -> flag.addChild(tail));
         var children = new ArrayList<CommandNode<S>>();
         for (var child : route.children()) children.addAll(buildLiterals(child));
         var result = new ArrayList<LiteralCommandNode<S>>();
@@ -282,44 +351,16 @@ public final class OrdelEngine<S> {
         for (int i = 0; i < parameters.size(); i++) {
             var p = parameters.get(i);
             var action = i + 1 == parameters.size() || parameters.get(i + 1).optional() ? complete : invalid;
-            // A terminal integer (such as a help page) has no completions. Let the client use its
-            // permission-filtered literals instead of requesting the server's entire sibling list.
-            boolean local = p.type() instanceof IntegerArgumentType && p.suggestions() == null
-                && i + 1 == parameters.size() && flags.isEmpty();
-            var argument = new ArgumentCommandNode<>(p.name(), p.type(), action, route::canExecute, null, null, false,
-                local ? null : (CommandContext<S> context, SuggestionsBuilder builder) -> {
-                    var source = context.getSource();
-                    if (!route.canExecute(source) || !isVisible(source, route)) return Suggestions.empty();
-                    // Brigadier prefers the greedy error branch when a valid value leaves one trailing space.
-                    if (builder.getRemaining().endsWith(" ") && OrdelArgument.present(context, "_invalid")) {
-                        var input = builder.getInput();
-                        var prefix = new StringReader(input.substring(0, input.length() - 1));
-                        // Skip the host namespace while keeping suggestion offsets in the original input.
-                        var root = context.getNodes().getFirst().getRange();
-                        prefix.setCursor(root.getStart() + root.get(input).lastIndexOf(':') + 1);
-                        var parsed = dispatcher.parse(prefix, source);
-                        var nodes = parsed.getContext().getNodes();
-                        if (!parsed.getReader().canRead() && !nodes.isEmpty()
-                            && !nodes.getLast().getNode().getName().equals("_invalid")) {
-                            return dispatcher.getCompletionSuggestions(new ParseResults<>(
-                                parsed.getContext(), new StringReader(input), parsed.getExceptions()
-                            ));
-                        }
-                    }
-                    return p.suggestions() == null ? p.type().listSuggestions(context, builder)
-                        : p.suggestions().getSuggestions(context, builder);
-                });
+            var argument = argument(route, p.name(), p.type(), action, p.suggestions());
             for (var parent : parents) {
                 parent.addChild(argument);
                 if (p.optional()) flags.forEach(parent::addChild);
-                parent.addChild(tail);
             }
             parents.clear();
             parents.add(argument);
         }
         for (var parent : parents) {
             flags.forEach(parent::addChild);
-            parent.addChild(tail);
         }
         return result;
     }

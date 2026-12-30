@@ -32,3 +32,34 @@ In the example above, type `/t w time ` with a trailing space. A sender with eit
 Use `executesMapped(mapper, handler)` to wrap a sender after access checks. The handler receives the wrapper and the original Brigadier context. Apply `senderType` or `requires` before mapping. A resolver can throw `CommandSyntaxException` to request safe usage.
 
 `OrdelArgument.present(context, name)` ignores same-named literals. `getOrNull(context, name, Integer.class)` returns null only for an omitted value. For a string argument, `enumValue(context, name, Mode.class)` matches constant names without regard to case. Attach `OrdelArgument.strings(context -> names)` to a quotable string for prefix filtering and escaping. See the [executable examples](../engine/src/test/java/io/github/toxicity188/ordel/engine/OrdelEngineTest.java).
+
+## Native Minecraft arguments
+
+Use `io.github.toxicity188.ordel.argument.OrdelBukkitArguments` on Paper or Spigot. Both expose the same position and selector factories. Use the [Fabric factories](fabric.md) for Minecraft result types.
+
+```java
+var where = OrdelBukkitArguments.vec3("position");
+var targets = OrdelBukkitArguments.entities("targets");
+ordel.register("inspect", root -> root.argument(where).argument(targets).executes(context -> {
+    var location = where.get(context);
+    var entities = targets.get(context);
+    context.getSource().sendMessage(location + " " + entities.size());
+    return entities.size();
+}));
+```
+
+Run `/inspect ~ ~ ~ @e[type=minecraft:pig,limit=2]`. The permission is `inspect`. Minecraft resolves each argument against the command source at execution. An earlier position argument does not move the source for a later selector. Use `execute positioned` to move it.
+
+| Factory | Bukkit result | Fabric result |
+| --- | --- | --- |
+| `vec3` | `Location` | `Vec3` |
+| `blockPos` | `Location` with block coordinates | `BlockPos` |
+| `player`, `players` | `Player`, `List<Player>` | `ServerPlayer`, `Collection<ServerPlayer>` |
+| `entity`, `entities` | `Entity`, `List<Entity>` | `Entity`, `Collection<? extends Entity>` |
+| `entityType` | `EntityType` | `EntityType<?>` |
+
+`vec3` centers integral absolute X and Z. Both coordinate arguments support relative and local coordinates. A single selector rejects expressions that can match more than one target. Empty selections fail resolution. Bind these declarations through the host adapter. The standalone engine has no Minecraft execution source.
+
+On Spigot and Paper 26.4.1, the player argument accepts a name or player selector. The client parser rejects a bare UUID for that argument. Use `entity` for UUID input and check the resolved type if you need a player.
+
+Leave `suggests` unset for native completion. An explicit provider replaces completion for that argument only. Return its future directly. Use the supplied builder or `builder.createOffset(start)` to keep replacement ranges in the original input. Read preceding arguments with the same keys. Respect the host's threading rules when accessing game state.

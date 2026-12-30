@@ -7,8 +7,11 @@
 
 package io.github.toxicity188.ordel.example;
 
+import io.github.toxicity188.ordel.argument.OrdelBukkitArguments;
 import io.github.toxicity188.ordel.bukkit.OrdelBukkit;
 import net.kyori.adventure.platform.bukkit.BukkitAudiences;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** Spigot fixture with a plugin-owned Adventure platform. */
@@ -23,7 +26,8 @@ public final class OrdelTest extends JavaPlugin {
     public void onEnable() {
         audiences = BukkitAudiences.create(this);
         var builder = OrdelBukkit.builder(audiences).helpIdentity(getName(), getDescription().getVersion());
-        var ordel = TestCommands.create(this, builder, OrdelBukkit.players(), OrdelBukkit.materials());
+        var biome = OrdelBukkitArguments.registry("biome", NamespacedKey.minecraft("worldgen/biome"), () -> Registry.BIOME);
+        var ordel = TestCommands.create(this, builder, biome, OrdelBukkit.players(), OrdelBukkit.materials());
         OrdelBukkit.register(this, ordel).close();
         registration = OrdelBukkit.register(this, ordel);
     }

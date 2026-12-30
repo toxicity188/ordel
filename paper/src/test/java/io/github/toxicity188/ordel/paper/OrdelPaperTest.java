@@ -91,7 +91,9 @@ class OrdelPaperTest {
         assertNotNull(client.getChild("show").getChild("page"));
         assertNotNull(client.getChild("h").getChild("page"));
         assertNull(client.getChild("show").getChild("page").getChild("_invalid"));
-        assertNotNull(server.getChild("_invalid"));
+        assertNull(server.getChild("_invalid"));
+        assertNull(client.getChild("secret"));
+        assertNotNull(server.getChild("secret"));
         assertNotNull(server.getChild("page"));
 
         when(player.hasPermission("extra")).thenReturn(false);

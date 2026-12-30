@@ -13,10 +13,12 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.ordel.Ordel;
 import io.github.toxicity188.ordel.OrdelBuilder;
+import io.github.toxicity188.ordel.argument.OrdelBukkitArguments;
 import io.github.toxicity188.ordel.engine.OrdelArgument;
 import io.github.toxicity188.ordel.message.OrdelMessageType;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.block.Biome;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -32,6 +34,7 @@ final class TestCommands {
     static Ordel<CommandSender> create(
         JavaPlugin plugin,
         OrdelBuilder<CommandSender> settings,
+        OrdelArgument<Biome> biome,
         SuggestionProvider<CommandSender> players,
         SuggestionProvider<CommandSender> materials
     ) {
@@ -82,6 +85,52 @@ final class TestCommands {
                     }
                     var sender = context.getSource();
                     ordel.messages().send(sender instanceof Player ? OrdelMessageType.INFO : OrdelMessageType.RAW, "messages.done", sender);
+                    return 1;
+                });
+            });
+            var position = OrdelBukkitArguments.vec3("position");
+            var block = OrdelBukkitArguments.blockPos("block");
+            var target = OrdelBukkitArguments.entity("target");
+            var targets = OrdelBukkitArguments.entities("targets");
+            var player = OrdelBukkitArguments.player("player");
+            var playersArgument = OrdelBukkitArguments.players("players");
+            var type = OrdelBukkitArguments.entityType("type");
+            ordel.register("ordelprobe", root -> {
+                root.aliases("oprobe");
+                root.command("after").argument(position).optional("axis", StringArgumentType.word())
+                    .suggests((context, builder) -> builder.suggest("x" + position.get(context).getBlockX()).buildFuture())
+                    .executes(context -> 1);
+                root.command("at").argument(position).argument(amount).executes(context -> {
+                    var location = position.get(context);
+                    plugin.getLogger().info("Vec3 " + location + " count=" + amount.get(context));
+                    return 1;
+                });
+                root.command("block").argument(block).executes(context -> {
+                    plugin.getLogger().info("BlockPos " + block.get(context));
+                    return 1;
+                });
+                root.command("entity").argument(target).executes(context -> {
+                    plugin.getLogger().info("Entity " + target.get(context).getType());
+                    return 1;
+                });
+                root.command("entities").argument(targets).executes(context -> {
+                    plugin.getLogger().info("Entities " + targets.get(context).size());
+                    return 1;
+                });
+                root.command("player").argument(player).executes(context -> {
+                    plugin.getLogger().info("Player " + player.get(context).getName());
+                    return 1;
+                });
+                root.command("players").argument(playersArgument).executes(context -> {
+                    plugin.getLogger().info("Players " + playersArgument.get(context).size());
+                    return 1;
+                });
+                root.command("biome").argument(biome).executes(context -> {
+                    plugin.getLogger().info("Biome " + biome.get(context));
+                    return 1;
+                });
+                root.command("type").argument(type).executes(context -> {
+                    plugin.getLogger().info("EntityType " + type.get(context));
                     return 1;
                 });
             });

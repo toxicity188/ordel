@@ -187,15 +187,16 @@ public final class OrdelFabric {
         com.mojang.brigadier.builder.ArgumentBuilder<CommandSourceStack, ?> builder;
         if (node instanceof ArgumentCommandNode<CommandSourceStack, ?> original) {
             var argument = Commands.argument(name, serialized(original.getType()));
-            for (var parameter : route.parameters()) {
-                if (parameter.name().equals(name) && parameter.suggestions() != null) {
-                    ServerOnlyCustomSuggestion suggestions = (_, context, target) -> {
-                        if (!(context.getSource().entity() instanceof ServerPlayer player)) return Suggestions.empty();
-                        var source = player.createCommandSourceStack();
-                        return node.listSuggestions(withSource(context, source), target);
-                    };
-                    argument.suggests(suggestions.toBrigadier());
-                }
+            var provider = original.getCustomSuggestions();
+            if (provider != null) {
+                ServerOnlyCustomSuggestion suggestions = (_, context, target) -> {
+                    var request = context.getSource();
+                    if (!(request.entity() instanceof ServerPlayer player)) return Suggestions.empty();
+                    var source = player.createCommandSourceStack().withPermission(request.permissions())
+                        .withPosition(request.position());
+                    return provider.getSuggestions(withSource(context, source), target);
+                };
+                argument.suggests(suggestions.toBrigadier());
             }
             builder = argument;
         } else {

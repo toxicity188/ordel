@@ -9,3 +9,12 @@ permissions:
   ordeltest.reload: {default: op}
   ordeltest.world.help: {default: op}
   ordeltest.world.time: {default: op}
+  ordelprobe.at: {default: op}
+  ordelprobe.after: {default: op}
+  ordelprobe.block: {default: op}
+  ordelprobe.player: {default: op}
+  ordelprobe.players: {default: op}
+  ordelprobe.entity: {default: op}
+  ordelprobe.entities: {default: op}
+  ordelprobe.type: {default: op}
+  ordelprobe.biome: {default: op}

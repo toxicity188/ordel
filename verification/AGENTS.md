@@ -15,6 +15,6 @@ Test Spigot and Paper separately on `1.21.4`, `1.21.5`, `1.21.8`, `1.21.10`, `1.
 
 Bind each server to loopback in a separate working directory. Keep authentication enabled. Reuse an accepted EULA file only with the user's authorization. Never accept the EULA on the user's behalf. Set a timeout for each run and shut down through the console. Keep worlds, logs, credentials and downloaded servers out of Git.
 
-Capture one log per server. Follow the [command sequence](../docs/verification.md) and check the results with [verify-bukkit-log.ps1](verify-bukkit-log.ps1). Fail native registration checks on fallback even when console output looks correct. Exercise Fabric and Velocity with their own fixtures.
+Capture one log per server. Follow the [command sequence](../docs/verification.md) and check the results with [verify-bukkit-log.ps1](verify-bukkit-log.ps1). Include the native sequence and pass `-Native` for argument changes. Inspect a decoded command packet as well. Exercise Fabric and Velocity with their own fixtures.
 
 After building the publications, run `pwsh -File verification/verify-distributions.ps1` and `pwsh -File fabric/verify-artifact.ps1`. Record the actual builds, commands and limitations in [verification](../docs/verification.md). Keep player checks separate from console results.

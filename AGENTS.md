@@ -10,8 +10,8 @@ Write code, Javadoc and documentation in English. Report changes, checks and gap
 | --- | --- |
 | [engine](engine/AGENTS.md) | Declarations, Brigadier nodes, execution and access checks |
 | [core](core/AGENTS.md) | Public entry point, sender policy, help, usage and localization |
-| [bukkit](bukkit/AGENTS.md) | Spigot command map, CraftBukkit bridge and BukkitAudiences |
-| [paper](paper/AGENTS.md) | Paper command lifecycle and native audiences |
+| [bukkit](bukkit/AGENTS.md) | Spigot command map, CraftBukkit argument bindings and BukkitAudiences |
+| [paper](paper/AGENTS.md) | Paper command lifecycle, argument resolvers and native audiences |
 | [fabric](fabric/AGENTS.md) | Fabric callbacks, native arguments and the distribution mod |
 | [velocity](velocity/AGENTS.md) | Proxy commands and permissions |
 | [buildSrc](buildSrc/AGENTS.md) | Shared Gradle conventions and publications |
