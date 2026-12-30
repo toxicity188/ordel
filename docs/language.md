@@ -40,3 +40,13 @@ engine.messages().info(sender, "messages.saved", Context.builder().put("count", 
 ```
 
 For a Korean recipient the visible text is `[안내] 3개를 저장했습니다.`. Calling the key-first send overload with the same context omits the header.
+
+## Optional help templates
+
+The default templates remain valid. Add these keys under `help` to customize a page.
+
+- `first_page` adds a localized line after the default header on page one. Use it for links or introductory text.
+- `aliases` renders each literal separately. Its hover receives `[context:alias_lines]` with the canonical name and aliases on separate lines.
+- `entry_hover` uses the row context. With `showPermissions()`, `[context:permission]` contains the executable route's permission label. An inaccessible parent handler contributes no label. Switches keep their own permission hovers.
+- `hint` adds a line and a blank line before the footer when the sender can navigate.
+- `search_footer` overrides the footer for search results. Include `[context:previous]` and `[context:next]` to preserve navigation.

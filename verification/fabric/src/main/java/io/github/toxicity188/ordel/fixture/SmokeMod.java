@@ -21,7 +21,7 @@ public final class SmokeMod implements ModInitializer {
     @Override
     public void onInitialize() {
         try {
-            var ordel = OrdelFabric.builder().build();
+            var ordel = OrdelFabric.builderWithPermissions().build();
             ordel.register("ordelsmoke", root -> {
                 root.permission(OrdelPermission.ANYONE).autoHelp().executes(context -> {
                     context.getSource().sendSuccess(() -> Component.literal("Ordel smoke OK"), false);
@@ -33,7 +33,7 @@ public final class SmokeMod implements ModInitializer {
                     return 1;
                 });
             });
-            OrdelFabric.register(ordel);
+            OrdelFabric.registerWithPermissions(ordel);
         } catch (IOException error) {
             throw new UncheckedIOException(error);
         }

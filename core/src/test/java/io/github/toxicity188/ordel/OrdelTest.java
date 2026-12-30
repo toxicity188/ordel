@@ -74,6 +74,51 @@ class OrdelTest {
     }
 
     @Test
+    void pagedAliasesUseFilteredPagesAndKeepRowEvents() throws Exception {
+        var pages = new ArrayList<List<Component>>();
+        var lang = new String(Objects.requireNonNull(Ordel.class.getResourceAsStream("lang.yml")).readAllBytes(),
+            java.nio.charset.StandardCharsets.UTF_8).replace("\r", "").replace("help:\n", """
+            help:
+              first_page: 'Links'
+              aliases: '[context:alias_lines]'
+              entry_hover: 'Permission: [context:permission]'
+              hint: 'Help'
+            """);
+        var ordel = Ordel.builder(adapter).pageSize(1).showPermissions().canonicalSuggestions()
+            .defaults(new java.io.ByteArrayInputStream(lang.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+            .helpHeader((page, lines) -> page == 1 ? List.of(Component.empty(), lines.getLast()) : List.of())
+            .helpDelivery((audience, lines) -> pages.add(lines)).build();
+        ordel.register("tools", root -> {
+            root.aliases("t").pagedHelp("h").displayAs("t");
+            root.command("hide").hidden().executes(c -> 1);
+            root.command("one").aliases("a").permission("custom").executes(c -> 1);
+            root.command("two").executes(c -> 1);
+        });
+        for (var input : List.of("t", "tools help", "t 2", "t h 2", "t h search two")) {
+            assertEquals(1, ordel.engine().execute("console", input));
+        }
+        assertEquals(5, pages.size());
+        assertEquals(pages.get(0), pages.get(1));
+        assertEquals(pages.get(2), pages.get(3));
+        assertEquals("Links", flatten(pages.getFirst().get(1)));
+        var entry = pages.getFirst().get(2);
+        assertEquals("/t one ", flatten(entry));
+        assertEquals(ClickEvent.suggestCommand("/tools one"), entry.clickEvent());
+        assertEquals("Permission: custom", flatten((Component) Objects.requireNonNull(entry.hoverEvent()).value()));
+        assertTrue(components(entry).anyMatch(component -> {
+            var event = component.hoverEvent();
+            return event != null && event.value() instanceof Component hover && flatten(hover).equals("one\na");
+        }));
+        assertEquals("/t two ", flatten(pages.get(2).getFirst()));
+        denied.add("custom");
+        assertEquals(1, ordel.help().render("console", "t", 2).pages());
+        denied.add("tools.help");
+        assertEquals(0, ordel.engine().execute("console", "t 2"));
+        assertEquals(0, ordel.engine().execute("console", "t h"));
+        assertEquals(5, pages.size());
+    }
+
+    @Test
     void nativeDispatcherHandlesMissingAndInvalidArgumentsBeforeHandler() throws Exception {
         var ordel = Ordel.builder(adapter).showPermissions().usageStyle(OrdelUsageToken.REQUIRED, Style.style(NamedTextColor.BLUE))
             .helpFilter((source, route) -> !route.name().equals("filtered")).build();

@@ -24,3 +24,9 @@ Append required parameters before optional ones. Use `OrdelArgument.of("size", I
 Boolean flags are native literals. Declare `flag("quiet").flag("force", OrdelPermission.named("admin.force"))` and read `OrdelCommand.hasFlag(context, "force")`. Write them after positional values, once each in declaration order. Omit any optional suffix before the first switch. Greedy strings must be terminal. Native suggestion providers attach to the preceding argument. Make providers safe on the host's completion thread.
 
 Use `ordel.engine().suggest(sender, "t world ")` for standalone completion. Install the native nodes for server execution. Registration is a lifecycle operation. Close host bindings before calling `engine.unregister("t")` and installing new declarations. Do not mutate registrations concurrently with dispatch.
+
+## Mapped handlers and optional inputs
+
+Use `executesMapped(mapper, handler)` to wrap a sender after access checks. The handler receives the wrapper and the original Brigadier context. Apply `senderType` or `requires` before mapping. A resolver can throw `CommandSyntaxException` to request safe usage.
+
+`OrdelArgument.present(context, name)` ignores same-named literals. `getOrNull(context, name, Integer.class)` returns null only for an omitted value. For a string argument, `enumValue(context, name, Mode.class)` matches constant names without regard to case. Attach `OrdelArgument.strings(context -> names)` to a quotable string for prefix filtering and escaping. See the [executable examples](../engine/src/test/java/io/github/toxicity188/ordel/engine/OrdelEngineTest.java).

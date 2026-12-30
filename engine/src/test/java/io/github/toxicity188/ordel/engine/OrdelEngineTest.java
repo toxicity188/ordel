@@ -12,11 +12,47 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class OrdelEngineTest {
+    @Test
+    void trailingSpaceCompletesNextArgumentInsteadOfGreedyErrorRoute() throws Exception {
+        var engine = new OrdelEngine<String>((s, key) -> true, (s, r) -> true, r -> fail(), error -> fail());
+        engine.register("tools", root -> root.aliases("t").command("use")
+            .required("item", StringArgumentType.string())
+            .suggests(OrdelArgument.strings(c -> List.of("two words")))
+            .required("action", StringArgumentType.string())
+            .suggests(OrdelArgument.strings(c -> List.of(c.getArgument("item", String.class) + "-action")))
+            .executes(c -> fail()));
+        for (var input : List.of("t use item ", "tools use \"two words\" ")) {
+            var result = engine.suggest("user", input).get(2, TimeUnit.SECONDS);
+            assertEquals(input.length(), result.getRange().getStart());
+            assertEquals(1, result.getList().size());
+        }
+    }
+
+    @Test
+    void mappedSourcesKeepTypedArgumentsAndQuotedSuggestions() throws Exception {
+        var engine = new OrdelEngine<String>((s, key) -> true, (s, r) -> true, r -> fail(), error -> assertNull(error.cause()));
+        var seen = new ArrayList<String>();
+        engine.register("run", root -> root.required("name", StringArgumentType.string())
+            .suggests(OrdelArgument.strings(c -> List.of("two words", "single")))
+            .optional("mode", StringArgumentType.word()).executesMapped(String::length, (length, context) -> {
+                var mode = OrdelArgument.getOrNull(context, "mode", String.class);
+                var value = mode == null ? null : OrdelArgument.enumValue(context, "mode", Thread.State.class);
+                seen.add(length + ":" + context.getArgument("name", String.class) + ":" + value);
+            }).aliases("r"));
+        assertEquals("\"two words\"", engine.suggest("user", "run tw").get(2, TimeUnit.SECONDS).getList().getFirst().getText());
+        assertEquals(1, engine.execute("user", "run \"two words\""));
+        assertEquals(1, engine.execute("user", "r single rUnNaBle"));
+        assertEquals(0, engine.execute("user", "run single nope"));
+        assertEquals(List.of("4:two words:null", "4:single:RUNNABLE"), seen);
+    }
+
     @Test
     void senderNarrowingAndStaticDefaultSurviveSameNamedLiteral() {
         var errors = new ArrayList<OrdelEngine.Failure<CharSequence>>();

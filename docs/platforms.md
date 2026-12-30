@@ -2,7 +2,7 @@
 
 ## Bukkit on Spigot
 
-Compile against `org.spigotmc:spigot-api:26.4.1-R0.1-SNAPSHOT` and the host's Brigadier. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. The integration uses Bukkit CommandSender, Player.getLocale, hasPermission and a plugin-owned BukkitAudiences instance. Console recipients use the default language.
+Compile the Bukkit adapter and its fixture against `org.spigotmc:spigot-api:26.4.1-R0.1-SNAPSHOT`. The server supplies Brigadier at runtime. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. The integration uses Bukkit CommandSender, Player.getLocale, hasPermission and a plugin-owned BukkitAudiences instance. Console recipients use the default language.
 
 ```java
 var audiences = BukkitAudiences.create(plugin);
@@ -19,6 +19,8 @@ A logged native registration failure falls back to Bukkit commands and synchrono
 
 Use the [Spigot fixture](../test-plugin/build.gradle.kts) as a packaging example. It relocates its private Adventure implementation and Bukkit platform. Never expose relocated components to other plugins.
 
+Both Bukkit adapters compile the same [OrdelBukkitArguments](../bukkit/src/shared/java/io/github/toxicity188/ordel/argument/OrdelBukkitArguments.java) source. Use a string with `players()` and read it with `player(context, name)`. Use a final greedy string for `entities(context, name)` or `location(context, name)`. Bukkit resolves selectors using the sender. Coordinates accept absolute numbers, relative offsets such as `~1 ~ ~-2`, or three local offsets such as `^ ^ ^3`. Resolve them on the server thread.
+
 ## Paper
 
 Depend on `io.github.toxicity188.ordel:ordel-paper:2.0.0` and declare the server's `io.papermc.paper:paper-api` as a compile-only dependency. Keep Adventure, MiniMessage, Brigadier and Netty on the host. The [Paper fixture](../verification/paper/build.gradle.kts) needs no BukkitAudiences, relocation or reflection.
@@ -31,7 +33,7 @@ var registration = OrdelPaper.register(plugin, ordel);
 
 Subscribe during plugin enable on the main thread. Paper installs the nodes during `LifecycleEvents.COMMANDS` and rebuilds them on dispatcher reload. Conflicts surface during that event. The adapter uses `CommandSourceStack.getSender()` for access checks, suggestions and execution. Handlers receive Bukkit CommandSender. Paper supplies the audience and the current player locale. Close the registration during disable. The plugin owns no audience resources.
 
-Both adapters use JDK 25 to compile Java 21 bytecode. The catalog tracks `26.4.1.build.+` for Paper and `26.4.1-R0.1-SNAPSHOT` for Spigot. Online builds revalidate dynamic versions and snapshots on classpath resolution. Offline builds can only use local metadata. The [server matrix](verification.md) checks earlier releases. Keep the descriptor API version at the oldest supported server.
+Both adapters use JDK 25 to compile Java 21 bytecode. Each module declares its host API with `compileOnly`. The catalog tracks Spigot `26.4.1-R0.1-SNAPSHOT` and Paper `26.4.1.build.+`. Consumers declare their own host API. Offline builds can only use local metadata. The [server matrix](verification.md) checks earlier releases. Keep the descriptor API version at the oldest supported server.
 
 ## Velocity
 

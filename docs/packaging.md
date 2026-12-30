@@ -2,7 +2,7 @@
 
 The six library modules apply the buildSrc library convention and Vanniktech Maven Publish. Coordinates are `io.github.toxicity188.ordel:ordel-MODULE:2.0.0`. Each library builds binary, sources and Javadoc archives. Engine, core, Bukkit and Paper target Java 21. Velocity and Fabric target Java 25. The integration fixtures have no publications.
 
-Platform APIs and Brigadier are provided by the host. A standalone consumer must supply Brigadier explicitly from `https://libraries.minecraft.net/`. The consumer fixture uses 1.3.10. Fabric embeds runtime libraries for Loader. The Bukkit fixture relocates its private Adventure 5 classes. Paper and Velocity use host Adventure. Paper also uses host Netty and Brigadier.
+The host provides the platform API and Brigadier. Declare the host API with `compileOnly` in the consuming project. The Bukkit adapter compiles against Spigot API and the Paper adapter compiles against Paper API. Published metadata excludes Spigot, Paper and Velocity APIs. A standalone consumer must supply Brigadier explicitly from `https://libraries.minecraft.net/`. The consumer fixture uses 1.3.10. Fabric embeds runtime libraries for Loader. The Bukkit fixture relocates its private Adventure 5 classes. Paper and Velocity use host Adventure. Paper also uses host Netty and Brigadier.
 
 After generating the archives and metadata, run the following independent consumer checks from the repository root.
 

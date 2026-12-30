@@ -13,12 +13,16 @@ import io.github.toxicity188.ordel.help.OrdelHelpRenderer;
 import io.github.toxicity188.ordel.help.OrdelUsageToken;
 import io.github.toxicity188.ordel.message.*;
 import io.github.toxicity188.ordel.sender.OrdelSenderAdapter;
+import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.Style;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.*;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 
@@ -31,6 +35,9 @@ import java.util.function.Consumer;
 public final class OrdelBuilder<S> {
     private final Map<OrdelUsageToken, Style> styles = new EnumMap<>(OrdelUsageToken.class);
     private boolean showPermissions;
+    private boolean canonicalSuggestions;
+    private BiFunction<Integer, List<Component>, List<Component>> helpHeader = (page, lines) -> lines;
+    private BiConsumer<Audience, List<Component>> delivery = (audience, lines) -> lines.forEach(audience::sendMessage);
     private final EnumMap<OrdelMessageType, String> headers = new EnumMap<>(Map.of(
         OrdelMessageType.INFO, "header.info", OrdelMessageType.WARN, "header.warn", OrdelMessageType.ERROR, "header.error"));
     private final OrdelSenderAdapter<S> adapter;
@@ -39,6 +46,35 @@ public final class OrdelBuilder<S> {
     private int pageSize = 5;
     private String pluginName = "";
     private String pluginVersion = "";
+
+    /**
+     * Transforms the localized header and optional first-page components before delivery.
+     * @param header receives the resolved one-based page and immutable header lines
+     * @return this builder
+     */
+    public OrdelBuilder<S> helpHeader(BiFunction<Integer, List<Component>, List<Component>> header) {
+        helpHeader = Objects.requireNonNull(header);
+        return this;
+    }
+
+    /**
+     * Delivers a complete rendered page in one callback, including search results.
+     * @param consumer receives the audience and immutable lines
+     * @return this builder
+     */
+    public OrdelBuilder<S> helpDelivery(BiConsumer<Audience, List<Component>> consumer) {
+        delivery = Objects.requireNonNull(consumer);
+        return this;
+    }
+
+    /**
+     * Suggests the canonical literal path without trailing whitespace, even when displaying aliases.
+     * @return this builder
+     */
+    public OrdelBuilder<S> canonicalSuggestions() {
+        canonicalSuggestions = true;
+        return this;
+    }
 
     /**
      * Supplies literal application identity values for help templates.
@@ -220,7 +256,9 @@ public final class OrdelBuilder<S> {
             bytes = stream.readAllBytes();
         }
         var messages = new OrdelMessages<>(adapter, path, bytes, headers, customize);
-        var help = new OrdelHelpRenderer.Settings(pageSize, pluginName, pluginVersion, styles, showPermissions);
+        var help = new OrdelHelpRenderer.Settings(
+            pageSize, pluginName, pluginVersion, styles, showPermissions, canonicalSuggestions, helpHeader, delivery
+        );
         return new Ordel<>(adapter, messages, visible, logger, help);
     }
 }

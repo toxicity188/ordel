@@ -18,3 +18,11 @@ Rows insert `[context:syntax]` and `[context:description]`. Each suggestion stop
 Incomplete required branches and the final greedy error alternative handle malformed input before application code. The latter is a server error route and never enters Ordel help. A visible unambiguous route uses the same usage component as help. Ambiguous, hidden, denied and filtered routes receive a generic message and an accessible help link when available. Raw input, parser diagnostics and application exception details stay out of the sender message. One outer ERROR header decorates the response. A missing or failed translation uses a literal fallback. If header rendering also fails, delivery falls back to plain red text.
 
 `hidden()` suppresses discovery while preserving authorized execution. `helpFilter` can further limit discovery. Never use visibility alone for security. Native hosts may reject a command before a plugin sees it. Bukkit additionally checks owned literal denials in the console and player command events. The host controls messages for unregistered commands.
+
+## Custom pages
+
+Use `root.aliases("t").displayAs("t").pagedHelp("h")` to support `/t`, `/t 2`, `/t help` and `/t h 2`. All four check the generated help permission. Reserve the group handler and its positional arguments for help. A duplicate help alias fails registration.
+
+On the builder, `helpHeader((page, lines) -> ...)` transforms the localized header for the resolved page. The immutable list includes `help.first_page` only on page one when that template exists. `helpDelivery((audience, lines) -> ...)` receives the immutable page for a single delivery. `canonicalSuggestions()` suggests the canonical literal path without trailing whitespace. Navigation still quotes search terms.
+
+The [page test](../core/src/test/java/io/github/toxicity188/ordel/OrdelTest.java) exercises these options together. See [language templates](language.md) for row and token hovers.

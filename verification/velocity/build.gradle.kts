@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     implementation(project(":velocity"))
+    compileOnly(libs.velocity)
 }
 
 tasks.shadowJar {

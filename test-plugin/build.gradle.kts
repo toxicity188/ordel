@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     implementation(project(":bukkit"))
+    compileOnly(libs.spigot)
 }
 
 sourceSets.main { java.srcDir("src/shared/java") }

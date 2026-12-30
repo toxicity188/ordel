@@ -1,6 +1,6 @@
 # Fabric server integration
 
-Target Minecraft 26.4.1 only. Use Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.1+26.4.1. Loom 1.20-SNAPSHOT builds the production artifact with `:fabric:jar`.
+Ordel supports Minecraft 26.4 and its 26.4.x hotfixes (`~26.4`). Compile with Java 25, Fabric Loader 0.20.1 and Fabric API 0.169.3+26.4. Use the matching Fabric API build on each server. Loom 1.20-SNAPSHOT builds the production artifact with `:fabric:jar`.
 
 ```java
 var ordel = OrdelFabric.builder().build();
@@ -14,7 +14,7 @@ Call this once from the mod initializer. The callback installs declarations on e
 
 Use Minecraft's native `net.minecraft.commands.arguments` factories for registry types. The adapter maps Brigadier primitives to serializable wrappers. Minecraft 26.4.1 constructs separate ParseBox and SuggestionBox trees. Only compatible arguments can cross this boundary. The server executes against CommandSourceStack. The player suggestion bridge supplies a native source stack. Keep game mutations on the server thread.
 
-Vanilla has permission levels. Each named permission uses COMMANDS_GAMEMASTER. Declare public commands with `OrdelPermission.ANYONE`. Named third-party permission nodes need an application-provided policy. Arbitrary sender predicates cannot be represented in the client's permission tree. Execution checks the actual source again. The Adventure bridge uses MinecraftServerAudiences and reads the current player language. Other sources use the default locale.
+`OrdelFabric.builder()` checks `COMMANDS_GAMEMASTER` for named permissions. To use Fabric Permissions API v0, pair `OrdelFabric.builderWithPermissions()` with `OrdelFabric.registerWithPermissions(ordel)`. Ordel checks each node through the installed provider. When the mod is absent or the node is unset, Ordel uses the server's operator level. The live binding requires Fabric API's `fabric-permission-api-v1`. Declare public commands with `OrdelPermission.ANYONE`. For third-party permissions, pass a live check to `OrdelFabric.builder((source, key) -> ...)` and subscribe with `OrdelFabric.registerWithPermissions(ordel)`. This overload requires Fabric API's `fabric-permission-api-v1` module. It checks the source stack or player during parsing and completion. A missing source denies access. Arbitrary sender predicates cannot be represented in the client's permission tree. Execution checks the actual source again. The Adventure bridge uses MinecraftServerAudiences and reads the current player language. Other sources use the default locale.
 
 Install `ordel-fabric-2.0.0.jar` once alongside Fabric API or include that artifact once in a consumer. The runtime JAR includes engine, core, Adventure Platform Fabric 7.3.0, Lexel, gaml and MochaFloats. Minecraft provides Brigadier. Loader and Fabric API stay external. Maven metadata exposes types for compilation. Avoid packaging transitive copies alongside the nested distribution.
 

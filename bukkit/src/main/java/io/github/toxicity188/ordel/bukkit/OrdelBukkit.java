@@ -10,6 +10,7 @@ package io.github.toxicity188.ordel.bukkit;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.github.toxicity188.ordel.Ordel;
+import io.github.toxicity188.ordel.argument.OrdelBukkitArguments;
 import io.github.toxicity188.ordel.OrdelBuilder;
 import io.github.toxicity188.ordel.OrdelRegistration;
 import io.github.toxicity188.ordel.sender.OrdelSenderAdapter;
@@ -78,15 +79,7 @@ public final class OrdelBukkit implements OrdelRegistration, Listener {
      * @return player suggestions
      */
     public static SuggestionProvider<CommandSender> players() {
-        return (context, builder) -> {
-            for (var player : Bukkit.getOnlinePlayers()) {
-                if (context.getSource() instanceof Player viewer && !viewer.canSee(player)) continue;
-                if (player.getName().toLowerCase(Locale.ROOT).startsWith(builder.getRemainingLowerCase())) {
-                    builder.suggest(player.getName());
-                }
-            }
-            return builder.buildFuture();
-        };
+        return OrdelBukkitArguments.players();
     }
 
     /**

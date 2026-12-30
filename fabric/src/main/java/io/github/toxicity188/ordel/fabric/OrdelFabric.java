@@ -20,6 +20,9 @@ import io.github.toxicity188.ordel.OrdelRegistration;
 import io.github.toxicity188.ordel.engine.OrdelCommand;
 import io.github.toxicity188.ordel.sender.OrdelSenderAdapter;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.permission.v1.PermissionContext;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
+import net.fabricmc.loader.api.FabricLoader;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.platform.modcommon.MinecraftServerAudiences;
 import net.minecraft.commands.CommandSourceStack;
@@ -27,6 +30,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.*;
 import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permission;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 import org.jetbrains.annotations.Nullable;
@@ -36,8 +40,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 
-/** Fabric server integration for Minecraft 26.4.1. All named permissions require gamemaster access. */
+/** Fabric server integration for Minecraft 26.4.x. By default named permissions require gamemaster access. */
 public final class OrdelFabric {
     private OrdelFabric() {}
 
@@ -47,6 +53,32 @@ public final class OrdelFabric {
      * @return configured Fabric builder
      */
     public static OrdelBuilder<CommandSourceStack> builder() {
+        return builder((source, _) -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER));
+    }
+
+    /**
+     * Checks named permissions through Fabric Permissions API when installed.
+     * Missing providers and unset nodes fall back to the server's operator level.
+     * Pair this builder with {@link #registerWithPermissions(Ordel)}.
+     *
+     * @return configured Fabric builder
+     */
+    public static OrdelBuilder<CommandSourceStack> builderWithPermissions() {
+        boolean installed = FabricLoader.getInstance().isModLoaded("fabric-permissions-api-v0");
+        return builder((source, key) -> {
+            var level = source.getServer().operatorUserPermissions().level();
+            return installed
+                ? me.lucko.fabric.api.permissions.v0.Permissions.check(source, key, level)
+                : source.permissions().hasPermission(new Permission.HasCommandLevel(level));
+        });
+    }
+
+    /**
+     * Uses a host permission service for named checks during execution, completion and help.
+     * @param permissions live permission lookup
+     * @return configured builder
+     */
+    public static OrdelBuilder<CommandSourceStack> builder(BiPredicate<CommandSourceStack, String> permissions) {
         return Ordel.builder(new OrdelSenderAdapter<>() {
             @Override
             public Audience audience(CommandSourceStack source) {
@@ -66,7 +98,7 @@ public final class OrdelFabric {
 
             @Override
             public boolean hasPermission(CommandSourceStack source, String key) {
-                return source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
+                return permissions.test(source, key);
             }
         });
     }
@@ -80,10 +112,26 @@ public final class OrdelFabric {
      * @throws IllegalArgumentException if a name conflicts with an existing registration
      */
     public static OrdelRegistration register(Ordel<CommandSourceStack> ordel) {
+        return register(ordel, false);
+    }
+
+    /**
+     * Applies live source checks to parsing and completion through Fabric Permission API v1.
+     * Use this entry point with a custom named permission policy. The host must supply
+     * fabric-permission-api-v1. Contexts without a command source or player fail closed.
+     *
+     * @param ordel configured command engine
+     * @return subscription for future dispatcher rebuilds
+     */
+    public static OrdelRegistration registerWithPermissions(Ordel<CommandSourceStack> ordel) {
+        return register(ordel, true);
+    }
+
+    private static OrdelRegistration register(Ordel<CommandSourceStack> ordel, boolean livePermissions) {
         var active = new AtomicReference<@Nullable Ordel<CommandSourceStack>>(ordel);
         CommandRegistrationCallback.EVENT.register((dispatcher, _, _) -> {
             var current = active.get();
-            if (current != null) install(dispatcher, current);
+            if (current != null) install(dispatcher, current, livePermissions);
         });
         return () -> active.set(null);
     }
@@ -95,6 +143,14 @@ public final class OrdelFabric {
      * @param ordel configured command engine
      */
     public static void install(CommandDispatcher<CommandSourceStack> dispatcher, Ordel<CommandSourceStack> ordel) {
+        install(dispatcher, ordel, false);
+    }
+
+    private static void install(
+        CommandDispatcher<CommandSourceStack> dispatcher,
+        Ordel<CommandSourceStack> ordel,
+        boolean livePermissions
+    ) {
         var nodes = ordel.engine().rootNodes();
         for (var node : nodes) {
             if (dispatcher.getRoot().getChild(node.getName()) != null) {
@@ -104,7 +160,7 @@ public final class OrdelFabric {
         var converted = new IdentityHashMap<CommandNode<CommandSourceStack>, CommandNode<CommandSourceStack>>();
         var nativeNodes = nodes.stream().map(node -> {
             var route = Objects.requireNonNull(ordel.engine().commandOrNull(node.getName()));
-            return toNativeNode(node, route, converted);
+            return toNativeNode(node, route, converted, livePermissions);
         }).toList();
         nativeNodes.forEach(dispatcher.getRoot()::addChild);
     }
@@ -118,7 +174,8 @@ public final class OrdelFabric {
     private static CommandNode<CommandSourceStack> toNativeNode(
         CommandNode<CommandSourceStack> node,
         OrdelCommand<CommandSourceStack> route,
-        Map<CommandNode<CommandSourceStack>, CommandNode<CommandSourceStack>> converted
+        Map<CommandNode<CommandSourceStack>, CommandNode<CommandSourceStack>> converted,
+        boolean livePermissions
     ) {
         var shared = converted.get(node);
         if (shared != null) return shared;
@@ -144,7 +201,11 @@ public final class OrdelFabric {
         } else {
             builder = Commands.literal(name);
         }
-        if (!unrestricted) builder.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)));
+        if (livePermissions) {
+            builder.requires(requirement(node));
+        } else if (!unrestricted) {
+            builder.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)));
+        }
         var result = builder.executes(node.getCommand()).build();
         converted.put(node, result);
         for (var child : node.getChildren()) {
@@ -152,9 +213,18 @@ public final class OrdelFabric {
             if (child instanceof LiteralCommandNode<?> && !child.getName().startsWith("--")) {
                 next = route.children().stream().filter(c -> c.names().contains(child.getName())).findFirst().orElseThrow();
             }
-            result.addChild(toNativeNode(child, next, converted));
+            result.addChild(toNativeNode(child, next, converted, livePermissions));
         }
         return result;
+    }
+
+    private static Predicate<CommandSourceStack> requirement(CommandNode<CommandSourceStack> node) {
+        return PermissionPredicates.custom(context -> {
+            var source = context.get(PermissionContext.COMMAND_SOURCE_STACK);
+            if (source != null) return node.canUse(source);
+            return context.get(PermissionContext.ENTITY) instanceof ServerPlayer player
+                && node.canUse(player.createCommandSourceStack());
+        }, false);
     }
 
     @SuppressWarnings("unchecked")

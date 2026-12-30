@@ -9,6 +9,8 @@ package io.github.toxicity188.ordel.engine;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.ParseResults;
+import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -271,6 +273,20 @@ public final class OrdelEngine<S> {
                 (CommandContext<S> context, SuggestionsBuilder builder) -> {
                     var source = context.getSource();
                     if (!route.canExecute(source) || !isVisible(source, route)) return Suggestions.empty();
+                    // Brigadier prefers the greedy error branch when a valid value leaves one trailing space.
+                    if (builder.getRemaining().endsWith(" ") && OrdelArgument.present(context, "_invalid")) {
+                        var input = builder.getInput();
+                        var prefix = new StringReader(input.substring(0, input.length() - 1));
+                        if (input.startsWith("/")) prefix.skip();
+                        var parsed = dispatcher.parse(prefix, source);
+                        var nodes = parsed.getContext().getNodes();
+                        if (!parsed.getReader().canRead() && !nodes.isEmpty()
+                            && !nodes.getLast().getNode().getName().equals("_invalid")) {
+                            return dispatcher.getCompletionSuggestions(new ParseResults<>(
+                                parsed.getContext(), new StringReader(input), parsed.getExceptions()
+                            ));
+                        }
+                    }
                     return p.suggestions() == null ? p.type().listSuggestions(context, builder)
                         : p.suggestions().getSuggestions(context, builder);
                 });

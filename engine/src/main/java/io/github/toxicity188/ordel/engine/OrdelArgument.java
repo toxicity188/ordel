@@ -8,9 +8,14 @@
 package io.github.toxicity188.ordel.engine;
 
 import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.tree.ArgumentCommandNode;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -70,14 +75,73 @@ public final class OrdelArgument<T> {
     }
 
     /**
+     * Checks for a parsed argument, ignoring literals with the same name.
+     * @param context current invocation
+     * @param name argument name
+     * @return whether the argument was supplied
+     */
+    public static boolean present(CommandContext<?> context, String name) {
+        return context.getNodes().stream().anyMatch(n ->
+            n.getNode() instanceof ArgumentCommandNode<?, ?> && n.getNode().getName().equals(name));
+    }
+
+    /**
+     * Reads a native argument without applying defaults. A type mismatch still fails.
+     * @param <T> boxed result type
+     * @param context current invocation
+     * @param name argument name
+     * @param type native result class
+     * @return parsed value or null for omission
+     */
+    public static <T> @Nullable T getOrNull(CommandContext<?> context, String name, Class<T> type) {
+        return present(context, name) ? context.getArgument(name, type) : null;
+    }
+
+    /**
+     * Resolves a string argument by enum name, ignoring case.
+     * @param <T> enum type
+     * @param context current invocation
+     * @param name argument name
+     * @param type enum class
+     * @return matching constant
+     * @throws CommandSyntaxException if the input names no constant
+     */
+    public static <T extends Enum<T>> T enumValue(CommandContext<?> context, String name, Class<T> type)
+        throws CommandSyntaxException {
+        var text = context.getArgument(name, String.class);
+        for (var value : type.getEnumConstants()) {
+            if (value.name().equalsIgnoreCase(text)) return value;
+        }
+        throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument().create();
+    }
+
+    /**
+     * Filters dynamic string suggestions by prefix and quotes values that need escaping.
+     * @param <S> source type
+     * @param values candidates for the current invocation
+     * @return suggestion provider for a quotable string
+     */
+    public static <S> SuggestionProvider<S> strings(Function<CommandContext<S>, Iterable<String>> values) {
+        return (context, builder) -> {
+            var prefix = builder.getRemainingLowerCase();
+            for (var value : values.apply(context)) {
+                var escaped = StringArgumentType.escapeIfRequired(value);
+                if (value.toLowerCase(Locale.ROOT).startsWith(prefix) || escaped.toLowerCase(Locale.ROOT).startsWith(prefix)) {
+                    builder.suggest(escaped);
+                }
+            }
+            return builder.buildFuture();
+        };
+    }
+
+    /**
      * Reads an invocation. A dynamic default is evaluated once per read of an omitted argument.
      *
      * @param context current Brigadier invocation
      * @return parsed value or configured default
      */
     public T get(CommandContext<?> context) {
-        if (fallback != null && context.getNodes().stream().noneMatch(n ->
-            n.getNode() instanceof com.mojang.brigadier.tree.ArgumentCommandNode<?, ?> && n.getNode().getName().equals(name))) {
+        if (fallback != null && !present(context, name)) {
             return Objects.requireNonNull(fallback.apply(context));
         }
         return context.getArgument(name, result);

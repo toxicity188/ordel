@@ -22,6 +22,26 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class OrdelFabricTest {
     @Test
+    void namedPermissionsRegisterWithoutOptionalProvider() throws IOException {
+        var ordel = OrdelFabric.builderWithPermissions().build();
+        ordel.register("named", root -> root.executes(_ -> 1));
+        try (var _ = OrdelFabric.registerWithPermissions(ordel)) {
+            assertNotNull(rebuild().getRoot().getChild("named"));
+        }
+        assertNull(rebuild().getRoot().getChild("named"));
+    }
+
+    @Test
+    void customPermissionsInstallAndCloseWithoutVanillaBootstrap() throws IOException {
+        var ordel = OrdelFabric.builder((_, permission) -> permission.equals("tools.view")).build();
+        ordel.register("tools", root -> root.command("view").executes(_ -> 1));
+        try (var _ = OrdelFabric.registerWithPermissions(ordel)) {
+            assertNotNull(rebuild().getRoot().getChild("tools").getChild("view"));
+        }
+        assertNull(rebuild().getRoot().getChild("tools"));
+    }
+
+    @Test
     void closedSubscriptionDoesNotInstallOnReload() throws IOException {
         var ordel = OrdelFabric.builder().build();
         ordel.register("example", root -> root.permission(OrdelPermission.ANYONE).executes(_ -> 1));

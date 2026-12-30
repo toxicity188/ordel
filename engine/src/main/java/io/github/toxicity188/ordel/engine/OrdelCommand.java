@@ -11,6 +11,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,6 +19,7 @@ import java.util.*;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -64,6 +66,8 @@ public final class OrdelCommand<S> {
     private boolean hidden;
     private boolean help;
     private boolean bare;
+    private List<String> pageAliases = List.of();
+    private boolean paged;
     private boolean generated;
     @Nullable Command<S> action;
 
@@ -444,6 +448,52 @@ public final class OrdelCommand<S> {
     }
 
     /**
+     * Handler that may reject native arguments during resolution.
+     * @param <S> native source type
+     * @param <T> mapped sender type
+     */
+    @FunctionalInterface
+    public interface MappedHandler<S, T> {
+        /**
+         * Executes an authorized invocation.
+         * @param sender mapped sender
+         * @param context native invocation
+         * @throws CommandSyntaxException when an argument cannot be resolved
+         */
+        void accept(T sender, CommandContext<S> context) throws CommandSyntaxException;
+    }
+
+    /**
+     * Maps the accepted source for the handler while retaining the native argument context.
+     * Access checks and suggestion providers still receive the original source.
+     *
+     * @param <T> mapped sender type
+     * @param mapper source conversion
+     * @param handler command action
+     * @return this declaration
+     */
+    public <T> OrdelCommand<S> executesMapped(Function<S, T> mapper, MappedHandler<S, T> handler) {
+        return executes(context -> {
+            handler.accept(mapper.apply(context.getSource()), context);
+            return Command.SINGLE_SUCCESS;
+        });
+    }
+
+    /**
+     * Accepts a page number directly after the group and adds aliases to its generated help command.
+     * The group must have no other handler or arguments.
+     *
+     * @param aliases extra literals for help
+     * @return this declaration
+     */
+    public OrdelCommand<S> pagedHelp(String... aliases) {
+        bareHelp();
+        paged = true;
+        pageAliases = List.of(aliases);
+        return this;
+    }
+
+    /**
      * Enables the host's help and search routes.
      *
      * @return this declaration
@@ -474,6 +524,13 @@ public final class OrdelCommand<S> {
             if (children.size() == first) throw new IllegalStateException("Missing help installer");
             var route = children.get(first);
             route.generated = true;
+            if (paged) {
+                if (!parameters.isEmpty() || !flags.isEmpty()) {
+                    throw new IllegalArgumentException("Page conflicts with arguments on " + path);
+                }
+                route.aliases(pageAliases.toArray(String[]::new));
+                parameters.addAll(route.parameters);
+            }
             if (bare) {
                 executes(Objects.requireNonNull(route.action, "Help route must be executable"));
                 permission = route.permission();

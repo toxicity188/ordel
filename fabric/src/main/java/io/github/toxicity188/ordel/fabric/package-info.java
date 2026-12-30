@@ -6,7 +6,7 @@
  */
 
 /**
- * Minecraft 26.4.1 Fabric server command integration. Public parameters and results are non-null unless explicitly annotated.
+ * Minecraft 26.4.x Fabric server command integration. Public parameters and results are non-null unless explicitly annotated.
  * @since 1.0.0
  */
 @org.jetbrains.annotations.NotNullByDefault

@@ -10,16 +10,20 @@ fabricModJson {
     environment = xyz.jpenilla.resourcefactory.fabric.Environment.ANY
     mitLicense()
     contact { sources = "https://github.com/toxicity188/ordel" }
-    depends("minecraft", libs.minecraft.get().version!!)
+    depends("minecraft", "~${libs.fabric.minecraft.get().version!!}")
     depends("java", ">=25")
     depends("fabricloader", ">=${libs.loader.get().version}")
     depends("fabric-command-api-v2", "*")
+    depends("fabric-permission-api-v1", "*")
     depends("fabric-networking-api-v1", "*")
     depends("fabric-lifecycle-events-v1", "*")
 }
 dependencies {
-    minecraft(libs.minecraft)
+    minecraft(libs.fabric.minecraft)
     implementation(libs.loader)
+    compileOnly(libs.fabric.permissions) { isTransitive = false }
+    // Loom adds PermissionContextOwner to Minecraft types used by downstream Kotlin code.
+    api(fabricApi.module("fabric-permission-api-v1", libs.versions.fabricApi.get()))
     implementation(fabricApi.module("fabric-lifecycle-events-v1", libs.versions.fabricApi.get()))
     implementation(fabricApi.module("fabric-networking-api-v1", libs.versions.fabricApi.get()))
     implementation(fabricApi.module("fabric-command-api-v2", libs.versions.fabricApi.get()))

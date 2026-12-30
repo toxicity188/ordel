@@ -34,7 +34,7 @@ Choose the adapter for your server. It brings in `ordel-core` and `ordel-engine`
 | --- | --- | --- | --- |
 | [Paper](docs/platforms.md#paper) 1.21.4–26.4.1 | `ordel-paper` | `OrdelPaper` | 21 for 1.21.x, 25 for 26.x |
 | [Spigot](docs/platforms.md#bukkit-on-spigot) 1.21.4–26.4.1 | `ordel-bukkit` | `OrdelBukkit` | 21 for 1.21.x, 25 for 26.x |
-| [Fabric](docs/fabric.md) 26.4.1 | `ordel-fabric` | `OrdelFabric` | 25 |
+| [Fabric](docs/fabric.md) 26.4–26.4.x | `ordel-fabric` | `OrdelFabric` | 25 |
 | [Velocity](docs/platforms.md#velocity) 4.4.2-SNAPSHOT | `ordel-velocity` | `OrdelVelocity` | 25 |
 
 Paper and Velocity supply Adventure. On Spigot, your plugin creates and closes its own `BukkitAudiences` instance. Fabric requires Fabric API. You can install Ordel alongside it or bundle Ordel with your mod. Choose one installation method to avoid loading two copies.

@@ -15,6 +15,7 @@ import io.github.toxicity188.ordel.engine.OrdelCommand;
 import io.github.toxicity188.ordel.engine.OrdelEngine;
 import io.github.toxicity188.ordel.message.OrdelMessages;
 import io.github.toxicity188.ordel.sender.OrdelSenderAdapter;
+import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.Style;
@@ -22,6 +23,8 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 
 /**
  * Request-time help. Each page uses one language snapshot and the current access policy.
@@ -44,6 +47,9 @@ public final class OrdelHelpRenderer<S> {
      * @param pluginVersion application version
      * @param styles usage token styles
      * @param showPermissions include access labels
+     * @param canonicalSuggestions use canonical literals for click suggestions
+     * @param header transformation of the localized header lines
+     * @param delivery page delivery callback
      */
     @ApiStatus.Internal
     public record Settings(
@@ -51,7 +57,10 @@ public final class OrdelHelpRenderer<S> {
         String pluginName,
         String pluginVersion,
         Map<OrdelUsageToken, Style> styles,
-        boolean showPermissions
+        boolean showPermissions,
+        boolean canonicalSuggestions,
+        BiFunction<Integer, List<Component>, List<Component>> header,
+        BiConsumer<Audience, List<Component>> delivery
     ) {
         /** Copies the caller's styles. */
         public Settings {
@@ -78,7 +87,7 @@ public final class OrdelHelpRenderer<S> {
         this.messages = messages;
         this.adapter = adapter;
         this.settings = settings;
-        usage = new OrdelUsageRenderer<>(settings.styles(), settings.showPermissions());
+        usage = new OrdelUsageRenderer<>(engine, settings);
     }
 
     /**
@@ -189,8 +198,7 @@ public final class OrdelHelpRenderer<S> {
     }
 
     private void deliver(S source, OrdelHelpPage page) {
-        var audience = adapter.audience(source);
-        page.lines().forEach(audience::sendMessage);
+        settings.delivery().accept(adapter.audience(source), page.lines());
     }
 
     private void collectEntries(S source, OrdelCommand<S> parent, @Nullable String query, List<OrdelCommand<S>> results) {
@@ -216,9 +224,12 @@ public final class OrdelHelpRenderer<S> {
         int size = settings.pageSize();
         int pages = Math.max(1, Math.ceilDiv(entries.size(), size));
         int page = Math.clamp(requested, 1, pages);
-        var lines = new ArrayList<Component>();
-        lines.add(session.render("help.header", Context.builder().put("name", accessible ? path : "")
-            .put("plugin_name", settings.pluginName()).put("version", settings.pluginVersion()).put("page", page).put("max_page", pages).build()));
+        var header = session.render("help.header", Context.builder().put("name", accessible ? path : "")
+            .put("plugin_name", settings.pluginName()).put("version", settings.pluginVersion())
+            .put("page", page).put("max_page", pages).build());
+        var headers = page == 1 && session.contains("help.first_page")
+            ? List.of(header, session.render("help.first_page")) : List.of(header);
+        var lines = new ArrayList<>(settings.header().apply(page, headers));
         if (entries.isEmpty()) {
             lines.add(session.contains("help.empty") ? session.render("help.empty") : Component.text("No results."));
         }
@@ -227,8 +238,12 @@ public final class OrdelHelpRenderer<S> {
             var display = path + route.displayPath().substring(prefixLength);
             var syntax = usage.render(source, route, display, session);
             var context = Context.builder().put("syntax", syntax)
-                .put("description", usage.description(session, route.description())).build();
-            lines.add(session.render("help.entry", context).clickEvent(syntax.clickEvent()));
+                .put("description", usage.description(session, route.description()))
+                .put("permission", settings.showPermissions() && route.isExecutable() && route.canExecute(source)
+                    ? route.permission().label() : "").build();
+            var entry = session.render("help.entry", context).clickEvent(syntax.clickEvent());
+            if (session.contains("help.entry_hover")) entry = entry.hoverEvent(session.render("help.entry_hover", context));
+            lines.add(entry);
         }
         boolean navigate = accessible && canNavigate(source, path)
             && (query == null || query.chars().noneMatch(Character::isISOControl));
@@ -238,7 +253,13 @@ public final class OrdelHelpRenderer<S> {
             .put("plugin_name", settings.pluginName()).put("version", settings.pluginVersion())
             .put("previous", navigate && page > 1 ? navigation("‹", command + (page - 1)) : Component.empty())
             .put("next", navigate && page < pages ? navigation("›", command + (page + 1)) : Component.empty());
-        lines.add(session.render("help.footer", footer.build()));
+        var footerContext = footer.build();
+        if (navigate && session.contains("help.hint")) {
+            lines.add(session.render("help.hint", footerContext));
+            lines.add(Component.empty());
+        }
+        var key = query != null && session.contains("help.search_footer") ? "help.search_footer" : "help.footer";
+        lines.add(session.render(key, footerContext));
         return new OrdelHelpPage(page, pages, lines);
     }
 

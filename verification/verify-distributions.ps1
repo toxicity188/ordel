@@ -24,8 +24,8 @@ foreach ($module in 'engine', 'core', 'bukkit', 'paper', 'velocity', 'fabric') {
     }
     foreach ($file in 'pom-default.xml', 'module.json') {
         $text = Get-Content "$base/publications/maven/$file" -Raw
-        if ($text -match 'org\.incendo|test-plugin|velocity-smoke') { throw "Unexpected dependency in $module/$file" }
-        if ($module -eq 'paper' -and $text -match 'ordel-bukkit|adventure-platform|spigot-api') {
+        if ($text -match 'org\.incendo|test-plugin|velocity-smoke|spigot-api|paper-api|velocity-api|fabric-permissions-api') { throw "Unexpected dependency in $module/$file" }
+        if ($module -eq 'paper' -and $text -match 'ordel-bukkit|adventure-platform') {
             throw "Bukkit dependency in $module/$file"
         }
     }

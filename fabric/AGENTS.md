@@ -1,6 +1,6 @@
 # Fabric
 
-Target Minecraft 26.4.1 and Java 25. Check the [catalog](../gradle/libs.versions.toml) and [mod metadata](build.gradle.kts) together when changing Loom, Loader, Fabric API or Adventure Platform Fabric.
+Target Minecraft 26.4 and its 26.4.x hotfixes on Java 25. Compile against 26.4 and check the isolated consumer on 26.4.1. Check the [catalog](../gradle/libs.versions.toml) and [mod metadata](build.gradle.kts) together when changing Loom, Loader, Fabric API or Adventure Platform Fabric.
 
 ## Registration and packaging
 
@@ -13,3 +13,5 @@ Include runtime libraries once through Loom. Leave Minecraft, Loader, Fabric API
 ## Verification
 
 Run `./gradlew :fabric:test :fabric:jar` and `pwsh -File fabric/verify-artifact.ps1`. Test the production JAR with the [isolated mod](../verification/fabric/AGENTS.md). Update the [Fabric guide](../docs/fabric.md) when host requirements, installation or lifecycle behavior change.
+
+Test the live permission binding with Fabric API installed. Keep the default vanilla permission check available.

@@ -8,12 +8,15 @@ function Test-Mod([IO.Stream]$Stream, [string]$Name) {
     try {
         $reader = [IO.StreamReader]::new($zip.GetEntry('fabric.mod.json').Open())
         try { $metadata = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+        if ($metadata.id -eq 'ordel' -and $metadata.depends.minecraft -ne '~26.4') {
+            throw "Unexpected Minecraft range $($metadata.depends.minecraft)"
+        }
         if ($ids.ContainsKey($metadata.id)) { throw "Duplicate mod ID $($metadata.id) in $Name" }
         $ids[$metadata.id] = $Name
         foreach ($item in $zip.Entries) {
             $path = $item.FullName
             if (!$path.EndsWith('.class') -or $path.EndsWith('module-info.class')) { continue }
-            if ($path -match '^(org/incendo/|com/mojang/brigadier/|net/minecraft/|net/fabricmc/loader/)') {
+            if ($path -match '^(me/lucko/fabric/api/permissions/|org/incendo/|com/mojang/brigadier/|net/minecraft/|net/fabricmc/loader/)') {
                 throw "Unexpected packaged class $path in $Name"
             }
             if ($classes.ContainsKey($path)) { throw "Duplicate $path in $Name and $($classes[$path])" }

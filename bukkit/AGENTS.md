@@ -1,6 +1,6 @@
 # Bukkit for Spigot
 
-Compile against the Spigot 26.4.1 snapshot with JDK 25 and emit Java 21 bytecode. Keep Paper APIs out of this adapter. The plugin owns `BukkitAudiences`. Unregister commands before closing it.
+Compile against the Spigot API with JDK 25 and emit Java 21 bytecode. Keep Paper APIs out of the Bukkit adapter and its fixture. Supply Brigadier on the test runtime classpath. The plugin owns `BukkitAudiences`. Unregister commands before closing it.
 
 ## Registration
 
@@ -11,3 +11,5 @@ Register and remove commands on the main thread. Check both ordinary and namespa
 ## Verification
 
 Run `./gradlew :bukkit:test :test-plugin:build` and the [Spigot matrix](../verification/AGENTS.md). Check registration, removal, reinstallation, usage and denied commands. Verify the [Spigot fixture](../test-plugin/AGENTS.md) isolates Adventure and excludes host classes. Document any fallback limitations in [platforms](../docs/platforms.md).
+
+The Bukkit and Paper builds both compile `bukkit/src/shared/java`. Keep argument resolvers there limited to Bukkit and Brigadier APIs. Run both adapter tests after edits.

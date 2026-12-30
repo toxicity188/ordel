@@ -54,7 +54,7 @@ publishing.publications.withType<MavenPublication>().configureEach {
             val dependency = dependencies.item(index) as org.w3c.dom.Element
             val artifact = dependency.getElementsByTagName("artifactId").item(0).textContent
             val group = dependency.getElementsByTagName("groupId").item(0).textContent
-            if (artifact in setOf("annotations", "brigadier", "spigot-api", "paper-api", "velocity-api", "fabric-loader") || group == "net.fabricmc.fabric-api") {
+            if (artifact in setOf("annotations", "brigadier", "fabric-loader") || group == "net.fabricmc.fabric-api") {
                 dependency.getElementsByTagName("scope").item(0).textContent = "provided"
             }
         }

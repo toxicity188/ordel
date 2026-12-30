@@ -1,11 +1,10 @@
 [versions]
 resourceFactory = "1.5.0"
-fabricApi = "0.170.1+26.4.1"
+fabricApi = "0.169.3+26.4"
 lexel = "1.1.0"
 
 [libraries]
 codec = "commons-codec:commons-codec:1.23.0"
-guava = "com.google.guava:guava:33.8.0-jre"
 ant = "org.apache.ant:ant:1.10.18"
 licenser = "dev.yumi:yumi-gradle-licenser:4.0.0"
 mockito = "org.mockito:mockito-core:5.23.0"
@@ -14,7 +13,9 @@ mocha-runtime = "org.redlance.mochafloats:runtime:6.3.0"
 mocha-parser = "org.redlance.mochafloats:parser:6.3.0"
 mocha-lexer = "org.redlance.mochafloats:lexer:6.3.0"
 minecraft = "com.mojang:minecraft:26.4.1"
+fabric-minecraft = "com.mojang:minecraft:26.4"
 loader = "net.fabricmc:fabric-loader:0.20.1"
+fabric-permissions = "me.lucko:fabric-permissions-api:0.7.2"
 adventure-fabric = "net.kyori:adventure-platform-fabric:7.3.0"
 adventure-legacy = "net.kyori:adventure-bom:4.20.0"
 adventure-bukkit = "io.github.toxicity188:adventure-platform-bukkit:5.2.0"

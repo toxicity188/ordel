@@ -14,7 +14,7 @@ These observations cover the packaged fixtures and the builds listed below. All 
 | 26.3 | 25 | 4666 | 278 |
 | 26.4.1 | 25 | 4682 | 94 |
 
-The compilation classpath used Spigot `26.4.1-R0.1-SNAPSHOT` and Paper `26.4.1.build.94-beta`. The catalog resolves new Paper builds and Spigot snapshots within 26.4.1. Both plugins target Java 21 bytecode.
+The recorded matrix used Spigot `26.4.1-R0.1-SNAPSHOT` and Paper `26.4.1.build.94-beta` for compilation. Current builds resolve the Spigot snapshot and Paper `26.4.1.build.+` separately. Both plugins target Java 21 bytecode.
 
 All eighteen console sessions produced the following results.
 
@@ -32,7 +32,7 @@ Capture one console log per server. Run `ot help`, `ot give`, `ot rl`, `ot heal`
 
 ## Fabric and Velocity
 
-The Fabric 26.4.1 dedicated server used Java 25, Loader 0.20.1, Fabric API 0.170.1+26.4.1, the production Ordel JAR and the independently built smoke mod. The nested artifact scan found 21 distinct mod IDs and 1265 classes. The server printed `Ordel smoke OK`, one Usage message for `ordelsmoke play` and `Ordel smoke OK 5` for the complete invocation. After a server data reload, `ordelsmoke play 9` and `ordelsmoke help` succeeded.
+The Fabric 26.4.1 dedicated server used Java 25, Loader 0.20.1, Fabric API 0.170.1+26.4.1, the production Ordel JAR and the independently built smoke mod. The nested artifact scan found 21 distinct mod IDs and 1266 classes. The server printed `Ordel smoke OK`, one Usage message for `ordelsmoke play` and `Ordel smoke OK 5` for the complete invocation. After a server data reload, `ordelsmoke play 9` and `ordelsmoke help` succeeded.
 
 Velocity 4.4.2-SNAPSHOT build 3 (e91d99da) ran the Shadow fixture on Java 25. The fixture registered, removed and reinstalled its native commands. The proxy produced the same three results for bare, incomplete and complete input, then shut down.
 

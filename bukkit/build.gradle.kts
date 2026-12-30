@@ -1,10 +1,11 @@
 plugins { id("ordel.library") }
+sourceSets.main { java.srcDir(rootProject.file("bukkit/src/shared/java")) }
+
 dependencies {
     api(project(":core"))
     api(libs.adventure.bukkit)
-    compileOnlyApi(libs.spigot)
-    constraints { testImplementation(libs.guava) }
+    compileOnly(libs.spigot)
     testImplementation(libs.spigot)
-    testImplementation(libs.brigadier)
     testImplementation(libs.mockito)
+    testRuntimeOnly(libs.brigadier)
 }

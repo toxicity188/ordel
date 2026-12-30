@@ -1,5 +1,7 @@
 plugins { id("ordel.library") }
 
+sourceSets.main { java.srcDir(rootProject.file("bukkit/src/shared/java")) }
+
 dependencies {
     api(project(":core")) {
         exclude(group = "net.kyori")

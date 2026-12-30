@@ -6,6 +6,8 @@ _Last updated: 2026-12-30_
 Ordel compiles command declarations into Mojang Brigadier nodes. The engine handles permissions, arguments, registration, dispatch and suggestions. Core supplies localized help, usage and message delivery through Adventure, gaml and Lexel.
 
 ## Recent issues
+- [DONE] #0014 OrdelBukkitTest fails JUnit discovery with missing Brigadier ArgumentType and CommandContext. The Bukkit build references libs.spigot instead of the shared Paper classpath. (fixed)
+- [DONE] #0013 Move Fabric Permissions API support into Ordel and keep host APIs off adapter consumer classpaths. (fixed)
 - [DONE] #0012 Native Paper 1.21.4 Adventure 4.20 reports NoSuchMethodError TextComponent.Builder.build() returning Component while rendering usage compiled with Adventure 5. (fixed)
 - [DONE] #0011 run-paper auto-detected the Spigot fixture from its own project and also remapped the Paper artifact passed via pluginJars. [test-plugin/build.gradle.kts] (fixed)
 - [DONE] #0010 Paper 26.4.1.build.94-beta declares JVM 25. Gradle rejected it on the Java 21 target compile classpath. [paper/build.gradle.kts] (fixed)
@@ -14,9 +16,7 @@ Ordel compiles command declarations into Mojang Brigadier nodes. The engine hand
 - [DONE] #0007 IDEA inspection found nullable help path and generated action, unchecked Fabric root lookup and subscription nullability, and warnings in Bukkit reflection, sender adapters and tests. [core/src/main/java/io/github/toxicity188/ordel/HelpRenderer.java] (fixed)
 - [DONE] #0006 Velocity compileClasspath resolved both Mojang and Velocity Brigadier via engine compileOnlyApi and velocity-api. Runtime JARs did not bundle either copy. [velocity/build.gradle.kts] (fixed)
 - [DONE] #0005 A native requires rejection can occur before Ordel's syntax handler. Console input ot heal produced host feedback that echoed raw input. [bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/BukkitOrdel.java] (fixed)
-- [DONE] #0004 Paper 1.21.4 has no zero-argument Commands constructor. Paper 1.21.5 enabled but did not deliver the console test commands. [bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/NativeCommands.java] (fixed)
-- [DONE] #0003 Bukkit fixture plugin.yml expansion read Task.project during processResources with the Gradle configuration cache enabled. [test-plugin/build.gradle.kts] (fixed)
-- ...and 2 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
+- ...and 4 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
 
 ## Decisions
 - Replace the application command manager with a platform-neutral Brigadier engine. Reuse native platform dispatchers and host Brigadier. Keep Lexel 1.1.0 on Adventure 5.2.0 and isolate Bukkit plugin Adventure from host versions.
@@ -24,6 +24,7 @@ Ordel compiles command declarations into Mojang Brigadier nodes. The engine hand
 - Use Ordel-first names for public platform entry points and command types. Keep command declarations and engine in one package, move help presentation under help, and share the registration close contract and permission evaluation across adapters.
 - Provide separate ordel-bukkit and ordel-paper libraries for Spigot and Paper. Keep BukkitAudiences and its relocated implementation in the Spigot fixture. Paper uses native CommandSender audiences and the Paper commands lifecycle.
 - Compile against Paper 26.4.1.build.+ and Spigot 26.4.1-R0.1-SNAPSHOT. Revalidate dynamic and changing versions on online classpath resolution, target Java 21, and check earlier releases through the separate Spigot and Paper matrix. [gradle/libs.versions.toml]
+- Breaking change: feat!: replace Cloud with a native Brigadier command engine for Ordel 2.0.0 [buildSrc/src/main/kotlin/ordel.java.gradle.kts]
 
 ## Notes
 - gotcha: Cloud Velocity 2.0.1 requires PluginContainer. Fabric 26.3 needs networking and lifecycle event API on the compilation classpath for ServerPlayer.
@@ -38,11 +39,13 @@ Ordel compiles command declarations into Mojang Brigadier nodes. The engine hand
 - Published six Ordel 2.0.0 modules to Maven Local only. All 30 files matched the build. A standalone offline Gradle build resolved every JAR from mavenLocal(), ran the Java 21 consumer, and checked Paper and Fabric with both default and POM-only metadata.
 
 ## Key files
-- `docs/verification.md`
 - `buildSrc/src/main/kotlin/ordel.library.gradle.kts`
+- `docs/verification.md`
 - `test-plugin/build.gradle.kts`
 - `bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/NativeCommands.java`
 - `verify-bukkit-log.ps1`
+- `AGENTS.md`
+- `README.md`
 - `lang.yml`
 - `core/src/main/java/io/github/toxicity188/ordel/message/CommandMessages.java`
 - `.github/workflows/release.yml`
@@ -54,8 +57,8 @@ Ordel compiles command declarations into Mojang Brigadier nodes. The engine hand
 - `bukkit/src/main/java/io/github/toxicity188/ordel/bukkit/BukkitBrigadierBridge.java`
 - `paper/build.gradle.kts`
 - `gradle/libs.versions.toml`
-- `AGENTS.md`
-- `README.md`
+- `buildSrc/build.gradle.kts`
+- `buildSrc/AGENTS.md`
 
 ## Open questions
 - None logged yet.
