@@ -32,5 +32,5 @@ publish-plugin = "com.vanniktech:gradle-maven-publish-plugin:0.37.0"
 [plugins]
 loom = { id = "net.fabricmc.fabric-loom", version = "1.20-SNAPSHOT" }
 shadow = { id = "com.gradleup.shadow", version = "9.6.1" }
-run-paper = { id = "xyz.jpenilla.run-paper", version = "3.1.0" }
+run-paper = { id = "xyz.jpenilla.run-paper", version = "3.2.0" }
 resource-fabric = { id = "xyz.jpenilla.resource-factory-fabric-convention", version.ref = "resourceFactory" }
