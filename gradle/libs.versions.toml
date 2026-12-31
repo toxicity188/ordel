@@ -17,7 +17,7 @@ fabric-minecraft = "com.mojang:minecraft:26.4"
 loader = "net.fabricmc:fabric-loader:0.20.1"
 fabric-permissions = "me.lucko:fabric-permissions-api:0.7.2"
 adventure-fabric = "net.kyori:adventure-platform-fabric:7.3.0"
-adventure-legacy = "net.kyori:adventure-bom:4.26.1"
+adventure-legacy = "net.kyori:adventure-bom:5.2.0"
 adventure-bukkit = "io.github.toxicity188:adventure-platform-bukkit:5.2.0"
 brigadier = "com.mojang:brigadier:1.3.10"
 lexel-core = { module = "io.github.toxicity188.lexel:lexel-core", version.ref = "lexel" }
