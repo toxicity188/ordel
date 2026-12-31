@@ -16,7 +16,7 @@ jobs:
           java-version: |
             21
             25
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       - run: bash gradlew :paper-test-plugin:runServer -PpaperVersion=${{ matrix.version }}
       - run: |
           log="test-plugin/run/${{ matrix.version }}/logs/latest.log"
